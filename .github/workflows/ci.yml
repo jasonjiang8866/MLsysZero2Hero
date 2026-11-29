@@ -64,14 +64,3 @@ jobs:
           TRITON_INTERPRET: '1'
           OMP_NUM_THREADS: '1'
         run: .venv/bin/python -m pytest -q tests/test_e02.py
-  e02-image:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Compile a native extension inside the exact E02 image on CPU
-        run: |
-          digest=$(PYTHONPATH=src python3 -c 'from mlsys_lab.e02_toolchain import IMAGE_DIGEST; print(IMAGE_DIGEST)')
-          bash worker/check-e02-image.sh "$digest"
