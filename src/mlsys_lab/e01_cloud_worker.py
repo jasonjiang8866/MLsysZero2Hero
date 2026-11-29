@@ -41,8 +41,11 @@ def main():
             else:
                 files = [f"{case}.json" for case in CASES]
             # Keep profiler activity on the subprocess main thread.
+            args = [sys.executable, "-m", "mlsys_lab." + experiment.lower(), "--output", str(root)]
+            if experiment == "E02":
+                args.append("--worker-exit-codes")
             subprocess.run(
-                [sys.executable, "-m", "mlsys_lab." + experiment.lower(), "--output", str(root)],
+                args,
                 timeout=300 if experiment == "E02" else 120,
                 check=True,
             )
@@ -60,8 +63,18 @@ def main():
                     "manifest.json", json.dumps({"runtime": runtime, "files": metadata})
                 )
             state.update("ready", {"/v1/status": archive.getvalue()})
-        except (ValueError, OSError, subprocess.SubprocessError):
-            state.update("failed")
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            phase = "failed"
+            if job["experiment"] == "E02":
+                from .e02 import FAILURES
+
+                if isinstance(exc, subprocess.TimeoutExpired):
+                    phase = FAILURES[88]
+                elif isinstance(exc, subprocess.CalledProcessError):
+                    phase = FAILURES.get(exc.returncode, FAILURES[87])
+                else:
+                    phase = FAILURES[89]
+            state.update(phase)
 
     with server(Identity(), state, token, ("0.0.0.0", 8000)) as http:
         http.timeout = 1

@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from runpod_ci_broker.export import Reader, RunPodResultReader
 from runpod_ci_broker.provider import ProviderError
 
-from . import e01_hosted
+from . import e01_hosted, e02
 from .worker import ExportManifest, Runtime, admit
 
 
@@ -86,6 +86,7 @@ def collect(
         raise AssertionError("unreachable")
 
     trace_bundle = runtime.job.experiment in {"E01", "E02"}
+    failures = set(e02.FAILURES.values()) if runtime.job.experiment == "E02" else set()
     staging: Path | None = None
     try:
         while True:
@@ -114,9 +115,11 @@ def collect(
                     not isinstance(value, dict)
                     or set(value) != {"phase", "runtime_fingerprint"}
                     or value["runtime_fingerprint"] != runtime.fingerprint()
-                    or value["phase"] not in {"starting", "running", "ready", "failed"}
+                    or value["phase"] not in ({"starting", "running", "ready", "failed"} | failures)
                 ):
                     raise ProviderError("readiness_identity_invalid")
+                if value["phase"] in failures:
+                    raise ProviderError(value["phase"])
                 if value["phase"] == "failed":
                     raise ProviderError("worker_failed")
                 if value["phase"] == "ready":

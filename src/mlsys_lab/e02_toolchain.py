@@ -2,8 +2,8 @@
 
 import shutil
 
-# pytorch/pytorch:2.9.0-cuda12.8-cudnn9-runtime, linux/amd64
-IMAGE_DIGEST = "sha256:f0ca81b440e252399d9954a45b616ee2540959466aacf3dfc3f856691eee66e8"
+# pytorch/pytorch:2.9.0-cuda12.8-cudnn9-devel, linux/amd64
+IMAGE_DIGEST = "sha256:97ec2a667dd7560c615bf50a95b2fb85a673ae233a55da1706e8e04e6d6d518e"
 
 
 def check():
