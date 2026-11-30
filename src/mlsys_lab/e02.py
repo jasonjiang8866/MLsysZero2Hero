@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import platform
+import traceback
 from functools import partial
 from pathlib import Path
 from statistics import median
@@ -172,11 +173,47 @@ def run(output):
     pending.rename(output / "summary.json")
 
 
+# Only these fixed codes cross the worker boundary. The exit status also
+# identifies the failing stage when the child process cannot return a bundle.
+FAILURES = {
+    81: "e02_dependency_missing",
+    82: "e02_compiler_missing",
+    83: "e02_fused_failed",
+    84: "e02_reference_mismatch",
+    85: "e02_timing_failed",
+    86: "e02_profile_failed",
+    87: "e02_runner_failed",
+    88: "e02_runner_timeout",
+    89: "e02_archive_failed",
+}
+
+
+def failure_exit(exc):
+    frames = traceback.extract_tb(exc.__traceback__)
+    if isinstance(exc, ImportError):
+        return 81
+    if "Failed to find C compiler" in str(exc):
+        return 82
+    stages = {"compare": 84, "fused": 83, "measure": 85, "kernel_timeline": 86}
+    for frame in reversed(frames):
+        if Path(frame.filename).name in {"e01.py", "e02.py"} and frame.name in stages:
+            return stages[frame.name]
+    if any("profiler" in Path(f.filename).parts for f in frames):
+        return 86
+    return 87
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="Fresh results directory")
+    parser.add_argument("--worker-exit-codes", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    run(args.output)
+    try:
+        run(args.output)
+    except Exception as exc:
+        if args.worker_exit_codes:
+            raise SystemExit(failure_exit(exc)) from None
+        raise
 
 
 if __name__ == "__main__":

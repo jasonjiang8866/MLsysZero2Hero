@@ -93,3 +93,45 @@ def test_archive_replay_and_reject_tolerance_failure(tmp_path):
     failed.mkdir()
     with pytest.raises(ValueError, match="e02_trace_mismatch"):
         e01_hosted.unpack(archive(), failed, runtime)
+
+
+def test_e02_requires_its_compiler_image():
+    from mlsys_lab.e02_toolchain import IMAGE_DIGEST
+
+    assert e01_hosted.launch_options(IMAGE_DIGEST, "E02")["disk"] == 30
+    with pytest.raises(ValueError, match="e02_image_digest_mismatch"):
+        e01_hosted.launch_options(e01_hosted.IMAGE_DIGEST, "E02")
+    with pytest.raises(ValueError, match="e01_image_digest_mismatch"):
+        e01_hosted.launch_options(IMAGE_DIGEST, "E01")
+
+
+@pytest.mark.parametrize(
+    ("status", "identity_ok", "expected"),
+    [
+        ("e02_compiler_missing", True, "e02_compiler_missing"),
+        ("e02_reference_mismatch", False, "readiness_identity_invalid"),
+        ("arbitrary_error_from_remote", True, "readiness_identity_invalid"),
+    ],
+)
+def test_worker_failure_is_bound_to_runtime(tmp_path, status, identity_ok, expected):
+    from runpod_ci_broker.provider import ProviderError
+
+    runtime = Runtime(
+        pod_id="fixture",
+        job=Job(
+            experiment="E02",
+            attempt="E02-1-1",
+            gpu="NVIDIA GeForce RTX 4090",
+            source_sha="a" * 40,
+            image_digest=e01_hosted.IMAGE_DIGEST,
+        ),
+    )
+
+    class Reader:
+        def open(self, path, timeout):
+            fingerprint = runtime.fingerprint() if identity_ok else "a" * 64
+            data = {"phase": status, "runtime_fingerprint": fingerprint}
+            return io.BytesIO(json.dumps(data).encode())
+
+    with pytest.raises(ProviderError, match=expected):
+        collect(runtime, Reader(), tmp_path / "out")

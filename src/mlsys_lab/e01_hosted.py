@@ -15,6 +15,7 @@ from typing import Annotated
 
 from pydantic import Field
 
+from . import e02_toolchain
 from .e01 import CASES, CHUNKS, DELAY, SIZE, STEPS, kernel_timeline
 from .results import DIGEST, Strict
 from .worker import Runtime
@@ -35,8 +36,9 @@ class TraceExport(Strict):
 
 
 def launch_options(image_digest, experiment="E01"):
-    if image_digest != IMAGE_DIGEST:
-        raise ValueError("e01_image_digest_mismatch")
+    expected = e02_toolchain.IMAGE_DIGEST if experiment == "E02" else IMAGE_DIGEST
+    if image_digest != expected:
+        raise ValueError(f"{experiment.lower()}_image_digest_mismatch")
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
         bundle.writestr("mlsys_lab/__init__.py", b"")
