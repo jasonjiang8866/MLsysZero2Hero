@@ -32,4 +32,4 @@ The runner compares both implementations with a CPU FP64 reference on identical 
 - At 64 rows, compare widths 1,024 and 1,000. Then hold width at 1,000 and switch only the input stride. Compare the eager and fused timelines in Perfetto. Which intermediate arrays does fusion avoid writing?
 - **Worked reasoning.** Inactive lanes contribute zero to the sum, and the divisor is the logical width. FP32 accumulation avoids overflow when squaring −512. A stride of two can spread neighboring loads across more memory transactions. A single row launches only one Triton program, so most SMs may have no work. Test those predictions with the measurements. A slower fused result is a valid finding.
 
-This first E02 exercise covers uncompiled eager PyTorch and a hand-written forward kernel. Softmax, backward kernels and E02 hardware acceptance remain open.
+The [RTX 4090 results and traces](../../docs/results/e02-48283962034.md) cover all ten forward cases. Softmax and backward kernels remain open.
