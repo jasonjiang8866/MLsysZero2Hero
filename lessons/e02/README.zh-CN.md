@@ -32,4 +32,4 @@ PYTHONPATH=src python -m mlsys_lab.e02 --output out/e02-rmsnorm-01
 - 固定 64 行，先对比宽度 1,024 和 1,000，再固定宽度 1,000，只改变列步长。在 Perfetto 中对照 eager 与 fused 时间线。哪些中间张量省去了一次写回？
 - **参考思路。** 填充位置为求和贡献零，分母取实际列数。先转 FP32 可以避免 −512 的平方在 FP16 中溢出。隔列取数可能需要更多显存事务。只输入一行时，融合版只启动一个 Triton program，多数 SM 可能没有工作可做。用实测检验这些预测，融合后变慢同样值得报告。
 
-本节覆盖 PyTorch eager 与手写的前向 kernel。Softmax、反向算子和 E02 真机验收仍待后续完成。
+[RTX 4090 实测与原始 trace](../../docs/results/e02-48283962034.md)覆盖本节全部十组前向对照。Softmax 与反向算子留待后续实验。
