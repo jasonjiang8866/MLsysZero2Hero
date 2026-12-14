@@ -66,11 +66,28 @@ def run(allocation, api, **kwargs):
     )
 
 
-def test_delete_receipt_alone_never_proves_cleanup(allocation):
+@pytest.mark.parametrize("mounts", [{}, []])
+def test_delete_receipt_alone_never_proves_cleanup(allocation, mounts):
     api = API(allocation)
+    api.pod["mounts"] = mounts
     receipt = run(allocation, api, allow_termination=True)
     assert receipt.deleted and receipt.absence_checks == 2
     assert api.deletes == 1 and api.inventory_calls == 2
+
+
+@pytest.mark.parametrize("mounts", [None, False, 0, "", "[]", {"network": []}, ["volume"]])
+def test_malformed_or_persistent_mounts_never_delete(allocation, mounts):
+    api = API(allocation)
+    api.pod["mounts"] = mounts
+    assert run(allocation, api, allow_termination=True).verification == "ownership_refused"
+    assert api.deletes == 0
+
+
+def test_missing_mounts_never_delete(allocation):
+    api = API(allocation)
+    del api.pod["mounts"]
+    assert run(allocation, api, allow_termination=True).verification == "ownership_refused"
+    assert api.deletes == 0
 
 
 def test_termination_disabled_by_default(allocation):

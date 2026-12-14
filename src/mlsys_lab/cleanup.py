@@ -58,7 +58,7 @@ def matches(pod: dict, allocation: Allocation) -> bool:
         pod.get("id") == runtime.pod_id
         and pod.get("name") == allocation.name
         and pod.get("image") == runtime.job.image
-        and pod.get("mounts") == {}  # Persistent volumes are outside this scope.
+        and pod.get("mounts") in ({}, [])  # Require explicit emptiness in RunPod v2 detail.
         and isinstance(pod.get("gpu"), dict)
         and pod["gpu"].get("id") == runtime.job.gpu
         and type(pod["gpu"].get("count")) is int
