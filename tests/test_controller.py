@@ -99,6 +99,29 @@ def test_lost_create_response_reconciles_without_duplicate_post(setup):
     assert len(api.ids) == 1 and not api.pod
 
 
+@pytest.mark.parametrize(
+    ("inventory", "detail", "allowed"),
+    [([], {}, True), ({}, [], True), (None, [], False), ({}, ["data"], False)],
+)
+def test_lost_create_checks_inventory_and_live_detail(setup, inventory, detail, allowed):
+    store, api, output = setup
+    j = c.Journal(store, "123", "1")
+    api.lose_ack = True
+    with pytest.raises(ProviderError):
+        c.launch(j, api, ReadOnlyFake(), SHA, IMAGE, output, 1000, 500)
+    api.pod["mounts"] = detail
+    api.inventory = lambda: [dict(api.pod, mounts=inventory)]
+    recovery = c.Journal(store, "123", "1")
+    if allowed:
+        assert c.recover(recovery, api) == "rejected"  # Cleaned, no training receipt.
+        assert api.pod is None
+    else:
+        with pytest.raises(ValueError, match="creation_unresolved|cleanup_unconfirmed"):
+            c.recover(recovery, api)
+        assert api.pod is not None
+        assert j.budget.load()[1].reservations[j.attempt].state != "closed"
+
+
 def test_ambiguous_create_with_empty_inventory_keeps_budget_locked(setup):
     store, api, output = setup
     api.lose_ack = True
