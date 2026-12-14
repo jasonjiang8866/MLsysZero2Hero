@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>L13 · 实验跑完了，Pod 释放了吗？ / Who verifies cleanup?</title>
+<style>
+:root{--ink:#102e37;--dim:#496169;--sea:#006957;--warn:#a53c1e;--line:#d5dfda;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f1;color:var(--ink);font:16px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main,nav{width:min(1140px,93%);margin:auto}
+header{background:var(--ink);color:white}
+nav,.row,footer,.title{display:flex;justify-content:space-between;align-items:center;gap:12px}
+nav{height:60px} nav strong{letter-spacing:-.4px} nav span{color:#85d9bf;margin-left:14px}
+button,select{font:inherit;cursor:pointer;color:inherit;border:1px solid #bccdc8;border-radius:7px;background:white;padding:7px 12px}
+button:hover,button[aria-pressed=true]{border-color:var(--sea);background:#e2f5ed;color:var(--sea)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #e6a945;outline-offset:3px}
+nav button{background:transparent;border:1px solid #779296;border-radius:20px;padding:4px 14px;font-size:14px}
+h1,h2,p{margin:0} h1{letter-spacing:-.035em;font-size:clamp(28px,3.7vw,46px);line-height:1.25;margin:6px 0 11px}
+h2{font-size:21px;line-height:1.35;letter-spacing:-.02em}
+.hero{margin:30px 0 22px}.hero p{color:var(--dim);max-width:85ch}
+small,.tag{font:600 12px/1.5 var(--mono);letter-spacing:.065em;color:var(--sea)}
+.tag{border-radius:5px;padding:3px 8px;background:#e4f4ee;white-space:nowrap}
+.columns{display:grid;grid-template-columns: 39fr 61fr;gap:18px;align-items:start}
+section{background:white;border:1px solid var(--line);border-radius:15px;padding:24px;min-width:0}
+ol{list-style:none;padding:0 0 0 8px;margin:20px 0 0}
+li{padding:0 0 17px 21px;border-left:2px solid var(--line);position:relative}
+li:last-child{border-color:transparent;padding-bottom:0}
+li:before{content:"";position:absolute;top:6px;left:-6px;width:10px;height:10px;border-radius:50%;background:var(--sea);box-shadow:0 0 0 4px white}
+li.warn:before{background:var(--warn)}
+li p,.note,label,footer{font-size:14px;color:var(--dim)}
+li p{margin-top:3px}li strong{font-size:15px}
+time,code,output,select,.numbers{font-family:var(--mono)}
+time{font-size:13px;color:var(--sea);margin-right:8px}
+.warn time,.bad{color:var(--warn)}.ok,a{color:var(--sea)}
+.note{margin-top:10px}
+.presets{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}
+.presets button{font-size:14px;min-height:37px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+select{width:100%;min-width:0;display:block;background:#f5f8f6;margin-top:5px;color:var(--ink);font-size:16px}
+label{min-width:0} input{accent-color:var(--sea)}
+.toggle{display:flex;gap:8px;align-items:center;margin:12px 0}
+input[type=checkbox]{width:18px;height:18px;margin:0}
+table{width:100%;border-collapse:collapse;margin:8px 0 12px;line-height:1.45}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:11px 4px}
+th{font-weight:500;font-size:13px;color:var(--dim);background:#f5f8f6}
+td{font-size:15px} td:first-child,th:first-child{text-align:left;padding-left:9px}
+td:nth-child(2){font-weight:650}
+#why{font-size:15px;background:#edf5f3;border-left:3px solid var(--sea);padding:12px 14px;border-radius:0 6px 6px 0}
+.cost{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}
+.cost label{display:flex;justify-content:space-between;align-items:center;color:var(--ink)}
+input[type=range]{width:100%;margin:15px 0 0;cursor:pointer}
+#total{color:var(--sea);font:bold 22px var(--mono)}
+footer{flex-wrap:wrap;padding:18px 0 30px}footer a{margin-right:16px}
+@media(max-width:850px){.columns,.cost{grid-template-columns:1fr}.cost{gap:14px}section{padding:19px}.hero{margin-top:22px}.hero p{font-size:15px}nav span{font-size:13px}}
+@media(max-width:500px){nav span{margin-left:8px}.title{gap:7px}h2{font-size:18px}.tag{font-size:11px}section{padding:16px}.fields{gap:9px}select{padding:8px 5px}td{font-size:13px}th{font-size:12px}.presets button{padding:6px 9px}.cost label{flex-wrap:wrap}.cost h2{line-height:1.55}}
+</style>
+</head>
+<body>
+<header><nav><strong>MLsysZero2Hero<span>L13 · T0</span></strong><button id="lang" type="button">English</button></nav></header>
+<main>
+<div class="hero">
+<small>2026-12-13 &nbsp; / &nbsp; FLASHATTENTIONANYCARD #32 &nbsp; / &nbsp; RTX 5090</small>
+<h1 data-cn="实验跑完了，Pod 释放了吗？" data-en="The work finished. Is the Pod gone?"></h1>
+<p data-cn="先看真实回执，再改动一项输入。找出会让两条清理路径同时失败的判断，以及一个看似方便却危险的修复。" data-en="Read the receipts. Then change one field to find the check that stopped both cleanup paths and the shortcut that lets unsafe cases through."></p>
+</div>
+<div class="columns">
+<section>
+<div class="title"><h2 data-cn="01　还原当晚" data-en="01　Read the timeline"></h2><span class="tag" data-cn="真实记录 · SGT" data-en="RECORDED · SGT"></span></div>
+<ol id="events"></ol>
+</section>
+<section>
+<div class="title"><h2 data-cn="02　改一项输入" data-en="02　Change one input"></h2><span class="tag" data-cn="离线模拟" data-en="SIMULATION"></span></div>
+<div id="presets" class="presets"></div>
+<div class="fields">
+<label><span data-cn="列表中的 mounts" data-en="Inventory mounts"></span><select id="inv"></select></label>
+<label><span data-cn="详情中的 mounts" data-en="Live detail mounts"></span><select id="detail"></select></label>
+</div>
+<label class="toggle"><input type="checkbox" id="foreign"><span data-cn="模拟详情里的 Pod ID 与记录不符" data-en="Simulate a Pod ID mismatch in the detail"></span></label>
+<table>
+<thead><tr><th data-cn="判断规则" data-en="Rule"></th><th data-cn="当前决策" data-en="Decision"></th><th data-cn="误放" data-en="Unsafe allows"></th><th data-cn="误拒" data-en="False refusals"></th></tr></thead>
+<tbody id="results" aria-live="polite"></tbody>
+</table>
+<p id="why" aria-live="polite"></p>
+<p class="note" data-cn="右两列统计身份匹配时的全部 225 组输入，数值与当前选择无关。放行仅代表通过模拟检查。这里没有 RunPod 连接或删除操作。" data-en="The final columns always count all 225 pairs with matching identity. A pass applies only to this simulation. The page has no RunPod connection or delete action."></p>
+</section>
+</div>
+<section class="cost">
+<div><h2 data-cn="03　如果再等一会儿？" data-en="03　What if recovery took longer?"></h2><p class="note" id="basis"></p></div>
+<div>
+<label for="delay"><span id="extra"></span><output id="total" for="delay"></output></label>
+<input type="range" min="0" max="120" step="5" value="0" id="delay">
+<p class="note" id="budget" aria-live="polite"></p>
+</div>
+</section>
+<footer>
+<div><a href="https://github.com/jasonjiang8866/flashattentionanycard/pull/32">FAAC #32 ↗</a>
+<a href="https://github.com/jasonjiang8866/MLsysZero2Hero/pull/21">MLsysZero2Hero #21 ↗</a></div>
+<span data-cn="Python 标准库生成 · 无需网络" data-en="Built with Python’s standard library · Works offline"></span>
+</footer>
+</main>
+<script id="evidence" type="application/json">__REPORT__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const data = JSON.parse($("evidence").textContent), r = data.record, m = r.measurements;
+let cn = true;
+const t = (zh, en) => cn ? zh : en;
+const text = (tag, value, cls="") => {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  node.className = cls;
+  return node;
+};
+function timeline(){
+  const clock = x => new Date((typeof x==="number" ? 1000*x : Date.parse(x))+8*3600000).toISOString().slice(11,19);
+  const events = [
+    [m.verified_epoch, t("测量与归档校验通过","Archive verified"),
+      t(m.search_attempts+" 次尝试，"+m.paired_workers+" 对确认测量。此时还没有资源释放证明。",m.search_attempts+" attempts and "+m.paired_workers+" pairs. No proof of release yet.")],
+    [r.workflow[0].updated_at, t("原工作流失败","Origin failed"),
+      t("清理回执为 unknown。控制器无法确认挂载状态，在发出请求前停下。","Cleanup was unknown. The controller stopped before requesting removal."),true],
+    [r.workflow[1].updated_at, t("观察器首次失败","Observer failed"),
+      t("另一台执行器复用了同一判断。随后只读核查看到列表和详情都返回 {}。","Both runners used the same check. Read-only inspection later found {} in both views."),true],
+    [r.recovery.absent_epochs.at(-1), t("定向恢复","Targeted recovery"),
+      t("重新核实分配和挂载后，仅处理目标 Pod，连续 3 次确认不存在。","After rechecking identity and storage, recovery removed the target and verified absence 3 times.")],
+    [r.independent.checked_epoch, t("独立确认","Independent verification"),
+      t("观察器第二次运行连续 8 次确认不存在。原工作流失败，正式付费验收仍为 false，授权已关闭。","The second attempt saw 8 consecutive absences. Origin failure withheld acceptance. The grant closed.")]
+  ];
+  $("events").replaceChildren(...events.map(([stamp,head,body,problem])=>{
+    const item=text("li","",problem?"warn":"");
+    item.append(text("time",clock(stamp)), text("strong",head), text("p",body));
+    return item;
+  }));
+}
+const examples=[
+  [0,0,false,"事故原样","Incident"],[0,1,false,"混合格式","Mixed"],
+  [0,2,false,"详情缺字段","Missing"],[4,1,false,"假值","False"],
+  [12,0,false,"列表冲突","Conflict"],[0,0,true,"身份不符","Wrong ID"]
+];
+function decide(){
+  const i=$("inv").selectedIndex, j=$("detail").selectedIndex, foreign=$("foreign").checked;
+  const ok=!foreign && data.grids.fixed[i][j];
+  [...$("presets").children].forEach((b,n)=>{
+    const [x,y,z]=examples[n];
+    b.setAttribute("aria-pressed",String(i===x && j===y && z===foreign));
+  });
+  const labels={original:t("旧规则","Original"),truthiness:t("只看真假值","Truthiness"),fixed:t("显式空容器","Explicit")};
+  $("results").replaceChildren(...Object.entries(labels).map(([key,label])=>{
+    const allow=!foreign && data.grids[key][i][j], s=data.scores[key];
+    const result = allow ? (ok?t("放行","Pass"):t("误放","Unsafe pass")) :
+                          (ok?t("误拒","False refusal"):t("拒绝","Block"));
+    const row=document.createElement("tr");
+    row.append(text("td",label),text("td",result,ok===allow?"ok":"bad"),
+               text("td",s.unsafe_allows,"numbers"),text("td",s.false_refusals,"numbers"));
+    return row;
+  }));
+  $("why").textContent = foreign ?
+    t("归属检查优先。即使两个 mounts 都为空，也必须拒绝。","Identity comes first. Even two empty containers cannot override a mismatched ID.") :
+    ok ? t("详情明确为空。列表可以省略该字段，若提供则也必须是 {} 或 []。原规则只接受详情里的 []。","Live detail proves emptiness. Inventory may omit the field, but any supplied value must be {} or []. The original required [] in detail.") :
+    t("缺失或异常的详情、异常的列表值和持久挂载都会阻止放行。保留证据，升级核查。","Missing or invalid detail, conflicting inventory or attached storage must block the decision. Retain evidence and escalate.");
+}
+function cost(){
+  const plus=Number($("delay").value), mins=r.elapsed_s/60+plus;
+  const usd=data.cost+plus*(r.gpu_usd_h+r.disk_usd_h)/60;
+  $("extra").textContent=t("假设再计费 "+plus+" 分钟","Assume "+plus+" more billed minutes");
+  $("total").textContent="US$"+usd.toFixed(6);
+  $("basis").textContent=t("从创建意图到独立确认共 "+(r.elapsed_s/60).toFixed(2)+" 分钟。按当时的 GPU 与临时磁盘费率估算，实际费用以账单为准。",
+    "The intent-to-confirmation bound was "+(r.elapsed_s/60).toFixed(2)+" minutes. Projected GPU and disk costs use fixed rates. Only an invoice settles charges.");
+  $("budget").textContent=mins.toFixed(2)+t(" 分钟"," min")+" · "+
+    (mins>130?t("超过 130 分钟上限","Over 130 min"):t("未超 130 分钟上限","Within 130 min"))+" · "+
+    (usd>4?t("超过 US$4","Over US$4"):t("未超 US$4","Within US$4"));
+}
+function render(){
+  document.documentElement.lang=cn?"zh-CN":"en";
+  $("lang").textContent=t("English","中文");
+  document.querySelectorAll("[data-cn]").forEach(n=>n.textContent=t(n.dataset.cn,n.dataset.en));
+  for(const id of ["inv","detail"]){
+    const select=$(id), index=Math.max(0,select.selectedIndex);
+    select.replaceChildren(...data.labels.map(v=>new Option(v==="missing"?t("字段缺失","missing"):v,v)));
+    select.selectedIndex=index;
+    select.onchange=decide;
+  }
+  $("presets").replaceChildren(...examples.map(([i,j,mismatch,zh,en])=>{
+    const b=text("button",t(zh,en));
+    b.onclick=()=>{$("inv").selectedIndex=i;$("detail").selectedIndex=j;$("foreign").checked=mismatch;decide()};
+    return b;
+  }));
+  timeline();decide();cost();
+}
+$("lang").onclick=()=>{cn=!cn;render()};
+$("foreign").onchange=decide;
+$("delay").oninput=cost;
+render();
+</script>
+</body>
+</html>
