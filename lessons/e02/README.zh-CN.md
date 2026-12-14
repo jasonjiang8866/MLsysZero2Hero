@@ -33,3 +33,5 @@ PYTHONPATH=src python -m mlsys_lab.e02 --output out/e02-rmsnorm-01
 - **参考思路。** 填充位置为求和贡献零，分母取实际列数。先转 FP32 可以避免 −512 的平方在 FP16 中溢出。隔列取数可能需要更多显存事务。只输入一行时，融合版只启动一个 Triton program，多数 SM 可能没有工作可做。用实测检验这些预测，融合后变慢同样值得报告。
 
 [RTX 4090 实测与原始 trace](../../docs/results/e02-48283962034.md)覆盖本节全部十组前向对照。接下来实现[数值稳定的 Softmax 及其反向传播](softmax.zh-CN.md)。
+
+**进阶练习 · 仅需 CPU。** [从 RMSNorm 到 MiniMind 整模吞吐](minimind/README.zh-CN.md)把本课的十组结果和 20 条 trace 与另一次 MiniMind 实测分开复算。先预测 16 次替换能节省多少，再按执行顺序检查配对差。
