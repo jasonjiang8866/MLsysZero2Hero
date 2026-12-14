@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN" data-len="128">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RMSNorm · 从算子到整模 / From kernel to prefill</title>
+<style>
+:root{--bg:#f4f5f1;--paper:white;--ink:#172f39;--muted:#4c626a;--line:#d6dfdb;--teal:#006f65;--rust:#b14325;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Noto Sans CJK SC",sans-serif;font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:16px;scroll-padding-top:86px}
+*{box-sizing:border-box}
+html[lang="zh-CN"] .en,html[lang=en] .zh,html[data-len="128"] .s512,html[data-len="512"] .s128,[hidden]{display:none!important}
+body{margin:0;line-height:1.7;font-variant-numeric:tabular-nums}
+header{background:#122c35;color:white;position:sticky;top:0;z-index:10}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:4px}
+header>div,main,footer{width:min(1110px,92%);margin:auto}
+header>div,.controls,.seg,.row,.figfoot,nav{display:flex;align-items:center}
+header>div{min-height:66px;justify-content:space-between;gap:14px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:.012em;font-size:15px}
+.logo svg{width:30px;height:26px}.sep{color:#6b9798}.controls{gap:14px}
+.seg{border:1px solid #56717a;border-radius:8px;padding:3px;gap:3px}
+button,select,input{font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;accent-color:var(--teal)}
+button{color:var(--teal);background:white;border:1px solid #bbcfc7;padding:7px 11px;border-radius:6px}
+button:hover{background:#e6f3ef}
+.seg button{color:#f3f8f7;background:none;border:0;padding:5px 12px;line-height:1.55}
+.seg button[aria-pressed=true]{background:#e0f5ee;color:#0e4945}
+:focus-visible{outline:3px solid #ec9e36;outline-offset:3px}
+.navlabel{font-size:12px;color:#bdd9d6;letter-spacing:.1em;font-family:var(--mono)}
+nav{gap:10px 18px;flex-wrap:wrap;padding-top:20px}
+nav a{font-size:14px;color:var(--muted);text-decoration:none;border-bottom:1px solid #adbfbb}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:44px;align-items:center;padding:48px 0 45px}
+.eyebrow,.sub,.index,.foot,.file,.figurecaption,.cap{font-size:14px;color:var(--muted)}
+.eyebrow,.index,.sub{color:var(--teal);letter-spacing:.055em;font-weight:700}
+.index,.eyebrow{font:700 13px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+h1,h2,h3,p,figure,ol,ul{margin:0}
+h1{font-size:clamp(34px,3.6vw,46px);letter-spacing:-.04em;line-height:1.23;margin:14px 0 18px;text-wrap:balance}
+html[lang=en] h1{font-size:clamp(32px,3.55vw,48px);line-height:1.1}h1{overflow-wrap:anywhere}
+h1 em{font-style:normal;color:var(--teal)}
+.lead{color:#395562;font-size:17px;line-height:1.8}
+.panel,.scroll.frame,details{border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.panel{padding:24px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px}
+.bars{min-width:0}.bars .big{color:var(--ink);font-size:clamp(30px,3.2vw,42px);line-height:1.1;letter-spacing:-.04em;font-weight:700;margin-top:10px}
+.bars:first-child .big{color:var(--teal)}
+.bars .foot{font-size:13px;line-height:1.4;min-height:40px;margin-top:6px}
+.track{position:relative;display:flex;justify-content:space-between;align-items:center;margin-top:13px;padding-top:13px;font-size:14px;gap:4px}
+.bar{height:9px;position:absolute;top:0;left:0;border-radius:2px;background:#637b85}
+.b .bar{background:var(--teal)}.b{color:var(--teal)}
+.figfoot{justify-content:space-between;margin-top:22px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:13px;gap:9px}
+.figfoot b{white-space:nowrap}
+section{padding:38px 0 44px;border-top:1px solid #becdc7}
+h2{font-size:clamp(25px,2.65vw,33px);line-height:1.28;letter-spacing:-.022em;margin:8px 0 15px;text-wrap:balance}
+h3{font-size:19px;margin-bottom:8px;line-height:1.45}
+p+p{margin-top:12px}
+.intro{max-width:86ch;margin-bottom:22px}
+.scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+.scroll.frame{margin:21px 0}
+table{width:100%;border-collapse:collapse;line-height:1.5;font-size:14px;text-align:right;white-space:nowrap}
+td,th{padding:13px 15px;border-bottom:1px solid #e3e8e5}
+th{background:#e8eeea;font-weight:600;color:#3e5861}
+td:first-child,th:first-child{text-align:left;font-weight:700}
+tr:last-child td{border:none}
+.raw th,.raw td{font-size:13px;padding:8px 10px}
+.raw th{background:#f1f4f2}
+.protocol{display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;margin:20px 0}
+.protocol>div{background:white;border:1px solid var(--line);border-top:3px solid var(--teal);padding:18px 19px;border-radius:4px 4px 12px 12px}
+.protocol>div:last-child{border-top-color:var(--rust)}
+.protocol p{font-size:15px;color:#395460}
+.protocol .sub{font-family:var(--mono);font-size:12px;margin-bottom:8px;display:block;letter-spacing:.015em}
+.note{padding:16px 19px;background:#e3efe9;border-left:4px solid var(--teal);border-radius:0 8px 8px 0;margin:20px 0 0}
+.caution{background:#f9ebe1;border-color:var(--rust)}
+code{font-family:var(--mono);font-size:.93em;overflow-wrap:anywhere}
+.split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(250px,1fr);gap:28px;align-items:center;margin:24px 0}
+.split>*{min-width:0}
+figure svg{display:block;width:100%;height:auto}
+.figurecaption{margin-top:12px;line-height:1.6}
+.math{display:flex;flex-wrap:wrap;gap:8px 20px;margin:15px 0 20px;font:600 16px/1.65 var(--mono);color:#164d4d}
+.math>span{background:#e4eeea;padding:6px 12px;border-radius:4px}
+.row{justify-content:space-between;gap:10px;flex-wrap:wrap}
+.row.preset{justify-content:flex-start;gap:7px;margin:8px 0 16px}
+.row.preset button{font-size:13px;padding:6px 8px}
+.readout{font-size:clamp(22px,2vw,28px);font-weight:700;color:var(--teal)}
+input[type=range]{width:100%;margin:10px 0 6px}
+.metrics{border-top:1px solid var(--line);padding-top:10px}
+.metrics div+div{margin-top:5px}
+.cool{color:var(--teal);font-weight:700}
+.warm{color:var(--rust);font-weight:700}
+.orderplot .scroll svg{min-width:560px}
+.orderplot [data-pair]{cursor:pointer}
+.orderplot [data-pair]:hover rect,.orderplot [data-pair].chosen rect{fill-opacity:.08}
+.plot{padding:19px 18px}
+.orderread{background:#f1f5f2;padding:9px 12px;margin-top:12px;font-size:14px;border-radius:6px}
+select{max-width:100%;padding:9px 11px;color:var(--ink);border:1px solid #abc2b9;border-radius:6px;background:white}
+.launches{display:flex;align-items:center;gap:5px;margin-top:15px}
+.launches b{min-width:75px;font-size:14px}
+.launch{display:inline-block;text-align:center;background:#e2e9ec;border-radius:4px;min-width:24px;padding:3px 5px;font-size:14px;font-weight:600}
+.launch.copy{background:#f8dfce;color:#963619}
+.launch.fused{background:#c3ece1;color:#064e46;padding-inline:15px}
+.file{font-family:var(--mono);font-size:12px;margin-top:5px;overflow-wrap:anywhere}
+.traceinfo{display:flex;gap:5px 15px;flex-wrap:wrap;margin:17px 0 10px;justify-content:space-between;align-items:center;font-size:14px}
+.traceinfo b{color:var(--teal);font-size:17px}
+.ten{max-width:970px;margin:auto}
+.ten svg{min-width:660px}
+details{margin:10px 0;overflow:hidden}
+summary{padding:15px 19px;font-weight:650;cursor:pointer}
+details[open] summary{background:#e6efea}
+details>div{padding:17px 19px}
+pre{overflow:auto;background:#162f39;color:#f3fbf7;font-family:var(--mono);font-size:14px;line-height:1.8;padding:16px 20px;border-radius:10px;margin:16px 0}
+ol,ul{padding-left:22px}li+li{margin-top:6px}
+hr{height:1px;background:var(--line);border:0;margin:18px 0}
+footer{padding:26px 0 58px;border-top:1px solid #becdc7;font-size:14px;color:var(--muted)}
+.refs{display:flex;gap:8px 18px;flex-wrap:wrap;margin:12px 0}
+@media(max-width:950px){.hero{grid-template-columns:1fr;gap:20px}.lead{max-width:72ch}.hero .panel{max-width:680px;min-width:0}.split{grid-template-columns:1fr;gap:15px}.protocol{grid-template-columns:1fr}.logo{gap:7px}.navlabel{display:none}.bars .foot{min-height:20px}.panel{padding:19px}.hero{padding:35px 0}}
+@media(max-width:680px){.logo .long,.sep,.logo svg{display:none}.controls{gap:6px}.seg button{padding:4px 8px;font-size:13px}header>div{gap:6px;min-height:54px}.logo{font-size:14px}.two{gap:14px}.panel{padding:14px}.track{font-size:12px;letter-spacing:-.02em}.track b{font-weight:600}.bars .big{font-size:29px}.bars .foot{min-height:38px}.bars .sub{font-size:12px;letter-spacing:0}.figfoot{font-size:12px;line-height:1.5;margin-top:14px}.figfoot span{text-align:right}.lead{font-size:16px}nav{padding-top:13px;gap:7px 13px}nav a{font-size:13px}.hero{padding:24px 0 28px}.math{font-size:14px}.launches{gap:3px}.launch{min-width:18px;padding:3px 4px;font-size:12px}.launches b{min-width:61px;font-size:13px}section{padding:27px 0}.curve .scroll svg{min-width:465px}.plot{padding:12px}.two .track{flex-wrap:wrap}.scroll table{font-size:13px}th,td{padding:11px 12px}.eyebrow{font-size:11px}.index{font-size:12px}}
+@media(max-width:380px){.track{display:block}.track b{display:block}.bars .big{font-size:25px}.seg button{padding:3px 5px}.logo{font-size:13px}.bars .sub{font-size:11px}}
+@media print{body{font-size:11pt}header,nav,.preset,button,input,select{display:none!important}main,footer{width:100%}.hero,.split,.protocol{display:block}.scroll{overflow:visible}.panel,figure,table,details{break-inside:avoid}.scroll svg{min-width:0!important}.scroll table{font-size:9pt;white-space:normal}td,th{padding:6px}details:not([open])>div{display:block}.panel,.protocol>div{margin:8px 0}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="logo"><svg viewBox="0 0 32 26" aria-hidden="true"><rect x="0" y="2" width="30" height="4" rx="2" fill="#b6e6da"/><rect x="0" y="11" width="16" height="4" rx="2" fill="#83caba"/><circle cx="27" cy="13" r="3" fill="#f2b596"/><rect x="0" y="20" width="29" height="4" rx="2" fill="#b6e6da"/></svg><span>MLsys<span class="long">Zero2Hero</span></span><span class="sep">/</span><span class="long">FAAnyCard</span></div>
+<div class="controls"><span class="navlabel">PREFILL</span><div class="seg" role="group" aria-label="Sequence length / 序列长度"><button data-s="128" aria-pressed="true">S 128</button><button data-s="512" aria-pressed="false">S 512</button></div>
+<div class="seg" role="group" aria-label="Language"><button data-lang="zh-CN" aria-pressed="true">中文</button><button data-lang="en" aria-pressed="false">EN</button></div></div>
+</div></header>
+<main>
+<nav><a href="#timing">01 [[计时口径|Timing]]</a><a href="#amdahl">02 Amdahl</a><a href="#order">03 [[顺序偏差|Order effects]]</a><a href="#traces">04 E02 traces</a><a href="#practice">05 [[练习与答案|Lab &amp; answers]]</a></nav>
+<div class="hero"><div>
+<div class="eyebrow">E02 &nbsp; / &nbsp; [[进阶案例|Advanced case]] &nbsp; · &nbsp; MiniMind-3 64M</div>
+<h1>[[RMSNorm 延迟降了 <em>46%</em>，为什么整模吞吐只涨了<em>不到 0.5%</em>？|RMSNorm latency fell <em>46%</em>. Why did prefill throughput rise <em>less than 0.5%</em>?]]</h1>
+<p class="lead">[[8 个解码块，每块替换 2 个 RMSNorm。单独计时，Triton 在两个长度下都赢了全部 30 对。放回完整前向后，谁先跑，甚至会改变典型收益的正负号。|Two replacements in each of eight decoder blocks. The isolated operator won all 30 pairs at each length. Inside a full forward, the sign of the median paired saving depended on which implementation ran first.]]</p>
+</div>
+<figure class="panel">{{hero}}</figure>
+</div>
+<section id="timing">
+<div class="index">01 &nbsp; / &nbsp; MEASUREMENT</div>
+<h2>[[秒表在哪里停？|Where does the clock stop?]]</h2>
+<p class="intro">[[两份记录都使用 RTX 4090、PyTorch 2.9.0+cu128 和 Triton 3.5.0，实验日期、输入、基线和实现各有不同。只有 MiniMind 在同一次实验中测了算子和整模。|Both runs used an RTX 4090, PyTorch 2.9.0+cu128 and Triton 3.5.0. They differ in date, input, baseline and implementation. Only MiniMind measured both the operator and the full model within one run.]]</p>
+<div class="protocol">
+<div><span class="sub">12.13 · MiniMind / RMSNorm</span><h3>[[32 次热调用取平均|Average of 32 hot calls]]</h3><p>[[采集第 0 块输入，FP16，形状 [1,S,768]。主机计时覆盖 eager 分发、适配器与输出分配，32 次结束后同步一次。|Block 0 input, FP16, shape [1,S,768]. Host timing covers eager dispatch, the adapter and output allocation, with one synchronization at the end of 32 calls.]]</p></div>
+<div><span class="sub">12.13 · MiniMind / prefill</span><h3>[[一次同步前向|One synchronized forward]]</h3><p>[[同样用主机计时。batch 1，关闭 KV 缓存，返回所有位置的 6,400 维 logits。每层两处替换，Q/K 和最终归一化保持原样。|The same host timer covers one forward, batch 1, cache off, all 6,400 logits at every position. The two changes per block leave Q/K and final normalization untouched.]]</p></div>
+<div><span class="sub warm">12.09 · E02 / RMSNorm</span><h3>[[CUDA Event 包住 20 次|20 calls between CUDA events]]</h3><p>[[每组每臂预热 5 次，测 7 对。设备时间线上的事件间隔可含空隙。另录单次 trace 数 kernel，计时样本采集时没有开 profiler。|Five warmups per arm, then seven pairs. An event interval can include gaps on the device timeline. Kernel counts come from separate single-call traces. The timed runs were unprofiled.]]</p></div>
+</div>
+<p>[[MiniMind 每臂先预热 10 次，再交替测 30 对。记录中的 ms 已按调用数归一，只需乘 1,000 转成 µs。预热和正确性检查不计入这 30 对。|MiniMind used ten warmups per arm followed by 30 alternating pairs. Its stored milliseconds are already per call. Multiply by 1,000 for µs. Warmup and correctness checks are outside these pairs.]]</p>
+<div class="scroll frame"><table><thead><tr><th>S</th><th>[[范围|Scope]]</th><th>Native p50</th><th>Triton p50</th><th>[[加速比|Speedup]]</th><th>[[p50 之差|Gap of p50s]]</th><th>[[配对差 p50|p50 of gaps]]</th><th>[[Triton 胜|Triton wins]]</th><th>tokens/s</th></tr></thead><tbody>{{mini_rows}}</tbody></table></div>
+<p class="cap">[[上表延迟均为 µs。A 为 native，B 为 Triton。两臂各取中位数得到 a、b，吞吐用 batch × S × 10⁶ / p50(µs)。单独比较每一对时，dᵢ = Aᵢ − Bᵢ，正数代表 Triton 更快。|All latencies above are µs. A is native, B is Triton. Let a and b be their separate medians. Throughput is batch × S × 10⁶ / p50(µs). For each original pair, dᵢ = Aᵢ − Bᵢ. Positive favors Triton.]]</p>
+<div class="note">[[同样一批 S=128 的前向，a−b 是 10.189 µs，median(dᵢ) 却是 13.505 µs。前者复算报告中的吞吐，后者描述典型一对节省多少。按各自耗时排序再配对会破坏实验顺序。|For the same S=128 forwards, a−b is 10.189 µs and median(dᵢ) is 13.505 µs. The two arm medians reproduce the published throughput. The paired statistic describes a typical within-pair saving. Sorting the arms separately before matching destroys the schedule.]]</div>
+</section>
+<section id="amdahl">
+<div class="index">02 &nbsp; / &nbsp; AMDAHL’S LAW</div>
+<h2>[[把 46% 放回它的分母|Which fraction of the forward can actually shrink?]]</h2>
+<p class="intro">[[设基线前向时间为 T，可以独立缩短的部分占 f，这部分在模型内部加速 k 倍，其余时间保持不变。新时间为 T′ = T(1−f) + Tf/k。固定 token 数时，延迟下降与吞吐增加的分母不同。|Let T be baseline prefill time. Suppose fraction f can be sped up by a factor k in context while the rest stays unchanged. Then T′ = T(1−f) + Tf/k. With a fixed token count, the latency reduction and throughput gain have different denominators.]]</p>
+<div class="math"><span>[[延迟降幅|Latency reduction]] = f(1−1/k)</span><span>[[整体加速比|Total speedup]] G = 1/(1−f+f/k)</span><span>[[吞吐增幅|Throughput gain]] = G−1</span></div>
+<div class="split">
+<figure class="panel plot curve"><div class="scroll">{{curve}}</div>
+<figcaption class="figurecaption">[[横轴是假设占比，曲线使用本长度测得的孤立加速比。橙色虚线是实测吞吐增幅。菱形代表把热循环直接套到 16 处调用的推算。|The curve assumes the isolated speedup at this length. The dashed orange line is observed throughput gain. The diamond extrapolates the hot loop across all 16 calls.]]</figcaption></figure>
+<div class="panel">
+<div class="row"><label for="f">[[假设占比 f|Assumed share f]]</label><output class="readout" id="fval" for="f">1.00%</output></div>
+<input type="range" id="f" min="0" max="20" step=".01" value="1">
+<div class="row preset"><button data-mode="one">1%</button><button data-mode="fit">[[反推等效值|Fit observation]]</button><button data-mode="naive">[[直接乘 16|16× proxy]]</button></div>
+<div class="metrics" aria-live="polite">
+<div class="row"><span>[[孤立 k|Isolated k]]</span><b id="localK">1.8531×</b></div>
+<div class="row"><span>[[模型延迟下降|Latency reduction]]</span><b id="drop">0.460%</b></div>
+<div class="row"><span>[[吞吐增幅|Throughput gain]]</span><b class="cool" id="gain">+0.463%</b></div>
+<div class="row"><span>[[假设 k → ∞ 时|Gain as k → ∞]]</span><b id="limit">+1.010%</b></div>
+</div>
+<p class="foot" style="margin-top:12px">[[切换顶部 S 可更换实验长度。拟合按钮用未舍入的数值计算。|Use S above to change length. Presets use unrounded values.]]</p></div>
+</div>
+<h3>[[核算一次看似合理的外推|Audit a tempting extrapolation]]</h3>
+<p>[[S=128 时，单次省 13.88825 µs。若 16 处的收益都能原样相加，就能省 222.212 µs。这个推算隐含基线占比 16 × 30.167 / 2992.307 ≈ 16.13%。它要求热循环单次耗时等于模型中每处调用独占的时间。|At S=128 the isolated gap is 13.88825 µs. Multiplying by 16 gives 222.212 µs. That assumes a baseline share of 16 × 30.167 / 2992.307 ≈ 16.13%. It requires each in-model call to contribute the full isolated time independently.]]</p>
+<div class="scroll frame"><table><thead><tr><th>S</th><th>[[单次差 µs|Op gap µs]]</th><th>[[16 倍推算 µs|16× proxy µs]]</th><th>[[整模差 µs|Model gap µs]]</th><th>[[推算吞吐|Proxy gain]]</th><th>[[实测吞吐|Observed gain]]</th><th>[[等效 f|Equivalent f]]</th></tr></thead><tbody>{{scenario_rows}}</tbody></table></div>
+<p>[[整模里，矩阵乘法、注意力、MLP、输出头仍要执行。CPU 发射与 GPU 执行可能重叠，热循环分摊的同步开销也与单次前向不同。并且 16 个位置只用第 0 块一处激活作了孤立测量。即使各段可以相加，中位数也通常不具可加性。|Matrix multiplies, attention, the MLP and the output head still run. CPU dispatch may overlap GPU work. Synchronization is amortized differently in a hot loop, and only one block-0 activation represented 16 sites. Even for additive stages, medians generally do not add.]]</p>
+<div class="note caution"><b>[[能解方程，不能据此分解耗时。|What does the fitted share mean?]]</b> [[把孤立 k 当作模型内加速比，并将所有实测差异都归给替换，可反推 f* = (1−1/G<sub>实测</sub>)/(1−1/k)。这两个数仅让公式复现实测比值。日志没有 MiniMind 的整模时间线，实际占比和关键路径贡献仍未知。|If the isolated k transfers perfectly and the substitution explains the entire change, f* = (1−1/G<sub>observed</sub>)/(1−1/k). These fitted values reproduce the ratios under those assumptions. No MiniMind model timeline was recorded here. The actual share and critical-path contribution remain unknown.]]</div>
+</section>
+<section id="order">
+<div class="index">03 &nbsp; / &nbsp; PAIRED SAMPLES</div>
+<h2>[[20 胜 10 负，足以宣布胜利吗？|Is winning 20 out of 30 enough?]]</h2>
+<p class="intro">[[每个长度都从 native 先跑开始。零基偶数对按 AB 顺序，奇数对按 BA 顺序。无论谁先跑，始终计算 native 减 Triton。试着切换长度，查看零线上方的点是以哪种颜色为主。|Each length starts native first. Even zero-based indices follow AB and odd indices BA. Always subtract Triton from native, regardless of run order. Switch lengths and inspect the colors above zero.]]</p>
+<div class="split">
+<figure class="panel plot orderplot">
+<div class="scroll">{{orders}}</div>
+<div class="orderread">
+<div class="row"><label for="pair">[[原始配对|Original pair]] <b id="pairNum">#0</b></label><b id="pairValue">AB · +1.764 µs</b></div>
+<input type="range" id="pair" min="0" max="29" step="1" value="0" aria-label="Pair index / 配对序号">
+</div>
+<figcaption class="figurecaption">[[点选任一列或拖动滑块。纵轴随 S 切换，保留所有极端值。圆点为 native 先跑，菱形为 Triton 先跑。|Tap a column or use the slider. The vertical scale changes with S. All extremes are retained. Circles are native first and diamonds are Triton first.]]</figcaption>
+</figure>
+<div><h3>[[切到 S=512，看索引 28|Try S=512, pair 28]]</h3>
+<p>[[该对 Triton 慢了 293.29 µs。索引 20 的 Triton 则快了 188.343 µs。两者都在 AB 组。没有预先规定的剔除条件，保留它们，并同时报告中位数与顺序分组。|Triton lost 293.29 µs here and won 188.343 µs at index 20. Both are AB pairs. With no predeclared exclusion rule, retain both and report medians and order strata.]]</p>
+<p>[[两个长度的 native MAD 都大于两臂 p50 之差。MAD 是基线样本离散度，不能充当配对效应的置信区间或显著性检验。|At both lengths native MAD exceeds the difference of arm medians. MAD measures baseline dispersion. It supplies neither a confidence interval nor a significance test for the paired effect.]]</p>
+<button id="jump" style="margin-top:13px">[[查看 S=512 · 索引 28|Inspect S=512 · pair 28]]</button>
+</div></div>
+<div class="scroll frame"><table><thead><tr><th>S</th><th>AB · [[中位差 / 胜数|Median / wins]]</th><th>BA · [[中位差 / 胜数|Median / wins]]</th><th>[[全部配对中位差|All pairs p50]]</th><th>Native MAD</th><th>[[相邻块中位数|Block p50]]</th></tr></thead><tbody>{{strat_rows}}</tbody></table></div>
+<p class="cap">[[单位均为 µs。MAD = median(abs(Aᵢ−median(A)))，不乘缩放系数。胜数只统计 dᵢ &gt; 0。|All times are µs. MAD = median(abs(Aᵢ−median(A))), unscaled. Count a win only when dᵢ &gt; 0.]]</p>
+<div class="note">
+<b>[[顺序敏感性检查。|Order sensitivity check.]]</b> [[假设每一小段内第二位有相同附加代价 c，真实节省为 τ，那么 d_AB≈τ−c，d_BA≈τ+c。将相邻的 AB 和 BA 差取平均，可在此假设下抵消 c。两组长度各有 15 个这样的块，分别有 12 个为正。固定交替仍会让时间漂移与奇偶序号纠缠，无法确认原因，也不能把 15 个块视为 15 次独立部署。|Suppose running second adds the same cost c within a block and the underlying saving is τ. Then d_AB≈τ−c and d_BA≈τ+c. Averaging adjacent AB and BA differences cancels c under that assumption. At each length 12 of 15 such blocks are positive. Deterministic alternation still confounds parity with time. These blocks establish neither a cause nor 15 independent deployments.]]
+</div>
+</section>
+<section id="traces">
+<div class="index">04 &nbsp; / &nbsp; E02 · 10 CASES · 20 TRACES</div>
+<h2>[[少发几个 kernel，能解释什么？|What can fewer kernel launches explain?]]</h2>
+<p class="intro">[[E02 的 A 是 PyTorch eager，B 是课程里的 Triton fused。宽度 1,000 或 1,024，ε=10⁻⁵，每个程序处理一行。MiniMind 的宽度为 768，ε=10⁻⁶，每个程序处理四行。这里的加速比只比较 E02 内同一形状、精度和步长的两种实现。|E02 compares PyTorch eager (A) with its own fused Triton kernel (B). Width is 1,000 or 1,024, ε=10⁻⁵, one row per program. MiniMind uses width 768, ε=10⁻⁶ and four rows per program. Each ratio here compares only matching E02 shapes, dtypes and strides.]]</p>
+<figure class="panel plot ten"><div class="scroll">{{e02}}</div>
+<figcaption class="figurecaption">[[横轴从 0 开始，单位为 µs/次。s1、s2 表示列步长，并非序列长度。条长取 7 个样本的中位数，最右列来自另录的单次调用。|Bars start at zero and show median µs per call over seven samples. s1 and s2 denote column stride. Counts at right come from separate single-call profiles.]]</figcaption>
+</figure>
+<div class="split">
+<div class="panel">
+<div class="row"><label for="case"><b>[[查看成对记录|Inspect matched traces]]</b></label><select id="case">{{options}}</select></div>
+{{traces}}
+<p class="figurecaption">[[方块只表示启动顺序，等宽不代表等时。橙色是名字含 copy_kernel 的 GPU 事件。上表按原始顺序列出 7 对未开启 profiler 时的时间差。|Tiles encode launch order only. Orange indicates GPU names containing copy_kernel. The table shows all seven unprofiled differences in original order.]]</p>
+</div>
+<div><h3>[[从 FP16 · 64 × 1024 · s1 开始|Start at FP16 · 64 × 1024 · s1]]</h3>
+<p>[[第 1、7、9 个 eager kernel 与源码中激活、权重提升到 FP32 以及输出转回 FP16 相符。融合把转换放进同一个 kernel，也能减少中间张量的读写。对照 FP32，三个单独的转换消失了。|Eager launches 1, 7 and 9 match promotion of activations and weights to FP32 and conversion of the output back to FP16 in the source. Fusion performs conversions inside one kernel and can avoid intermediate reads and writes. Those three separate conversions disappear in FP32.]]</p>
+<p>[[这组实测从 9 次启动降至 1 次，加速比为 3.35×。kernel 个数无法给出每次做了多少工作，也未测出 MiniMind 的模型内占比。|Going from nine launches to one yielded 3.35× here. Counts alone cannot tell how much work each launch did or how much MiniMind time sits in normalization.]]</p></div>
+</div>
+<p>[[再看 64 × 1000。相同精度下，两种步长的输入值和权重哈希一致。步长 1→2 时，FP16 融合延迟 14.4080→14.7440 µs，FP32 则为 14.8048→14.1104 µs。两者都是一次启动，变化方向相反。判断显存事务的影响还需要硬件计数器。|For 64 × 1000, input and weight hashes match across strides within each dtype. Moving from stride 1 to 2 changes fused FP16 latency from 14.4080 to 14.7440 µs and FP32 from 14.8048 to 14.1104 µs. Both remain at one launch, yet move in opposite directions. Attributing either change to memory transactions would require hardware counters.]]</p>
+</section>
+<section id="practice">
+<div class="index">05 &nbsp; / &nbsp; CPU LAB</div>
+<h2>[[先作答，再打开参考解|Try the exercises before opening the answers]]</h2>
+<p>[[在仓库的 lessons/e02/minimind 目录中，用 Python 3.12 补全 exercise.py 的 6 个函数。下列命令在该目录运行，全程使用标准库。第一个命令检查你的实现，第二个用参考解生成表格和本页，第三个运行回归测试。|In lessons/e02/minimind, implement the six functions in exercise.py with Python 3.12. Run the commands from that directory. They check your work, rebuild the guide and tables with the reference code, and run regression tests. Only the standard library is required.]]</p>
+<pre>python check_work.py
+python analyze.py
+python -m unittest -v test_lab</pre>
+<details><summary>A1 &nbsp; [[怎样从 S=512 的毫秒样本复算吞吐？|How do you reproduce S=512 throughput from milliseconds?]]</summary><div>
+<p>[[先分别取 native 和 Triton 的前向 p50，得 3.055029 和 3.040662 ms。512,000 除以各自延迟得 167,592.52 和 168,384.38 tokens/s。用完整精度求比值再减 1 得 +0.4725%。延迟变化是 −0.4703%。单算子的 32 次和 E02 的 20 次均已由各自的记录器平均过。|Prefill medians are 3.055029 and 3.040662 ms. Divide 512,000 by each for 167,592.52 and 168,384.38 tokens/s. Divide at full precision and subtract one to obtain +0.4725%. Latency changed by −0.4703%. Each recorder already averaged its 32 or 20 operator calls.]]</p>
+</div></details>
+<details><summary>A2 &nbsp; [[把两臂数据各自排序再相减，会丢失什么？|What does sorting both arms before subtracting destroy?]]</summary><div>
+<p>[[单臂 p50 保持不变，却换掉了每个样本的搭档。S=128 索引 0 的差为 2972.134−2970.370=+1.764 µs，索引 1 由 Triton 先跑，差值仍按同一方向计算，得到 3007.039−2971.552=+35.487 µs。按原始索引分组，两个长度的 AB 中位差为负，BA 为正。|Each arm retains its p50 but loses the original partners. At S=128 pair 0 is 2972.134−2970.370=+1.764 µs. Pair 1 remains 3007.039−2971.552=+35.487 µs even though Triton ran first. Group by original index to recover negative AB and positive BA medians at both lengths.]]</p>
+</div></details>
+<details><summary>A3 &nbsp; [[为何相邻两对组成一块？能照搬到 E02 吗？|Why block adjacent pairs? Can E02 use the same rule?]]</summary><div>
+<p>[[在第二位代价恒定的假设下，第一块 (1.764+35.487)/2=18.6255 µs。分别取 15 个块的中位数，两个长度为 18.6255 和 14.5570 µs。这是一项敏感性分析。E02 每组只有 7 对，AB 4 对、BA 3 对，不能悄悄删掉最后一对。|Under a stable second-position cost the first block gives (1.764+35.487)/2=18.6255 µs. The medians across 15 blocks are 18.6255 and 14.5570 µs. Treat this as sensitivity analysis. E02 has four AB and three BA pairs per case. Silently discarding the unmatched seventh pair changes the data.]]</p>
+</div></details>
+<details><summary>B1–B2 &nbsp; [[假设 f=1%，孤立优化还能带来多少？能否由实测反推真实占比？|What if f=1%? Can these results identify the true share?]]</summary><div>
+<p>[[在 S=128，若 k=1.85315，吞吐约增加 0.463%。即使这部分耗时变为零，增幅也只有 1/0.99−1≈1.010%。用观测值反解所得 0.7396% 和 1.0199% 依赖于孤立 k 可迁移、其余耗时不变和无顺序偏差等假设。多组不同的 f 和模型内 k 可得到相同整模结果。|At S=128 and k=1.85315 the predicted gain is about 0.463%. Even eliminating the entire fraction caps the gain at 1/0.99−1≈1.010%. The fitted 0.7396% and 1.0199% rely on transfer of k, an unchanged remainder and no order bias. Different combinations of f and in-model k can produce the same observed result.]]</p>
+</div></details>
+<details><summary>C &nbsp; [[如何从 20 条 trace 独立复核 kernel 数？|How can all 20 kernel counts be verified independently?]]</summary><div>
+<p>[[按 dtype、行、宽、列步长与实现定位文件。仅保留 ph=X、cat=kernel、dur&gt;0 的事件，按 ts 排序。排除 CPU 算子、运行时 API 与流关联事件。五组 FP32 各 6→1，五组 FP16 各 9→1，合计 85 个有效 kernel。计时来自 summary.json 的 samples_us。|Bind files by dtype, rows, width, column stride and method. Keep ph=X, cat=kernel, dur&gt;0 events ordered by ts. Exclude CPU operators, runtime APIs and flow events. Five FP32 pairs give 6→1 each and five FP16 pairs give 9→1 each, totaling 85 GPU kernels. Use samples_us from summary.json for performance.]]</p>
+<p>[[两臂相对 CPU FP64 的逐元素误差均通过。E02 按 abs(diff) ≤ atol + rtol × abs(ref) 检查，FP16 两项均为 10⁻³，FP32 均为 10⁻⁵。仅看最大绝对误差可能误判。|Both arms passed elementwise checks against CPU FP64. E02 uses absolute error ≤ atol + rtol × abs(ref), with both tolerances at 10⁻³ for FP16 and 10⁻⁵ for FP32. Max absolute error alone can mislead.]]</p>
+</div></details>
+<details><summary>D &nbsp; [[如果负责上线，你会怎么写结论？|What would you tell a release reviewer?]]</summary><div>
+<p>[[两种长度下算子加速清晰，单轮 prefill 的吞吐增幅都低于 0.5%，且对顺序敏感。现有证据不足以承诺可复现的服务收益。S=127、128、512 的 48 项局部比较和三项 logits 检查均通过，127 仅作正确性验证。测量边界不含 decode、排队、网络和并发服务。|Operator gains are clear at both lengths. This prefill run shows less than 0.5% throughput improvement and strong order sensitivity. A repeatable serving benefit remains unproven. All 48 local comparisons and three logits checks passed at S=127, 128 and 512. The 127 case was correctness only. Decode, queueing, networking and concurrent serving were outside the measurement.]]</p>
+<p>[[后续设计可固定输入与计时器，在块内随机且平衡 AB/BA，独立重启多轮。预先写下业务最小收益和统计口径，按独立轮次评估不确定性。另录模型级时间线区分 CPU 空隙与 GPU 重叠，测速仍关闭 profiler。本案例仅分析已存档数据。|For a follow-up, fix inputs and timer, balance randomized AB/BA within blocks and repeat independent sessions. Predefine a useful gain and estimator. Assess uncertainty across sessions. Capture a separate full-model timeline to investigate CPU gaps and GPU overlap while timing without a profiler. This lab analyzes archived data only.]]</p>
+</div></details>
+</section>
+</main>
+<footer>
+<h3>[[数据出处与方法|Evidence and methods]]</h3>
+<p>[[仓库保留原始采样、SHA-256 校验和参考实现。配对 CSV 及图表由 analyze.py 生成。以下链接仅供追溯，离线阅读无需访问。|The repository includes raw samples, SHA-256 checks and solutions. The analysis exports paired CSVs and figures. Links below are optional provenance references.]]</p>
+<div class="refs">
+<a href="https://github.com/jasonjiang8866/flashattentionanycard/blob/f8fc96bbf6f026acc4201c42cd371df2dc11eb00/examples/MINIMIND.md">MiniMind · 2026-12-13</a>
+<a href="https://github.com/jasonjiang8866/flashattentionanycard/blob/f8fc96bbf6f026acc4201c42cd371df2dc11eb00/runpod/evidence/minimind-20261213-record.json">49107275541 · JSON</a>
+<a href="https://github.com/jasonjiang8866/flashattentionanycard/blob/95e485451615dc2a80ebc55ffb30022166f31aad/examples/minimind_prefill.py">paired_times()</a>
+<a href="https://github.com/jasonjiang8866/MLsysZero2Hero/blob/cb117e7389c532fa00189a32caf1974ca4c09e12/docs/results/e02-48283962034.md">E02 · 2026-12-09</a>
+<a href="https://github.com/jasonjiang8866/MLsysZero2Hero/blob/cb117e7389c532fa00189a32caf1974ca4c09e12/docs/results/e02-48283962034.zip">48283962034 · ZIP</a>
+<a href="https://github.com/jasonjiang8866/MLsysZero2Hero/blob/c8d5d723a97339d72f89df50125826e33019fc77/src/mlsys_lab/e02.py">measure()</a>
+<a href="https://users.ece.cmu.edu/~jhoe/course/ece643/latest/L05.pdf#page=24">CMU · Amdahl</a>
+<a href="https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-best-practices-guide/index.html#timing">NVIDIA · Timing</a>
+</div>
+</footer>
+<script>
+"use strict";
+const records={{meta}};
+const root=document.documentElement;
+const el=id=>document.getElementById(id);
+const query=sel=>[...document.querySelectorAll(sel)];
+let seq="128",mode="one";
+function chosen(key,val){
+  query('button[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[key]===val?'true':'false'));
+}
+function displayFit(){
+  const r=records[seq];
+  let f=Number(el("f").value)/100;
+  if(mode==="fit") f=r.equivalent_f;
+  if(mode==="one") f=.01;
+  if(mode==="naive") f=r.naive_f;
+  el("f").value=(100*f).toFixed(2);
+  const reduction=f*(1-1/r.k),gain=100*(1/(1-reduction)-1);
+  el("fval").textContent=(100*f).toFixed(mode==="manual"||mode==="one"?2:4)+"%";
+  el("localK").textContent=r.k.toFixed(4)+"×";
+  el("drop").textContent=(100*reduction).toFixed(4)+"%";
+  el("gain").textContent="+"+gain.toFixed(4)+"%";
+  el("limit").textContent="+"+(100*f/(1-f)).toFixed(3)+"%";
+  const mark=document.querySelector(".s"+seq+" [data-scenario]");
+  const line=document.querySelector(".s"+seq+" [data-guide]");
+  mark.setAttribute("cx",57+31.5*100*f);mark.setAttribute("cy",284-20*gain);
+  line.setAttribute("x1",57+31.5*100*f);line.setAttribute("x2",57+31.5*100*f);
+}
+function displayPair(){
+  const i=Number(el("pair").value),d=records[seq].delta[i];
+  el("pairNum").textContent="#"+i;
+  el("pairValue").textContent=(i%2===0?"AB":"BA")+" · "+(d>0?"+":"")+d.toFixed(3)+" µs";
+  el("pairValue").className=i%2===0?"warm":"cool";
+  query("[data-pair]").forEach(g=>g.classList.toggle("chosen",Number(g.dataset.pair)===i));
+}
+function sequence(s){
+  seq=s;root.dataset.len=s;chosen("s",s);displayFit();displayPair();
+}
+function selectCase(){
+  query("[data-case]").forEach(node=>node.hidden=node.dataset.case!==el("case").value);
+}
+query("[data-s]").forEach(b=>b.onclick=()=>sequence(b.dataset.s));
+query("[data-lang]").forEach(b=>b.onclick=()=>{
+  root.lang=b.dataset.lang;chosen("lang",root.lang);
+  document.title=root.lang==="en"?"RMSNorm · From kernel to prefill":"RMSNorm · 从算子到整模";
+});
+query("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;displayFit()});
+query("[data-pair]").forEach(g=>g.onclick=()=>{el("pair").value=g.dataset.pair;displayPair()});
+el("f").oninput=()=>{mode="manual";displayFit()};
+el("pair").oninput=displayPair;
+el("case").onchange=selectCase;
+el("jump").onclick=()=>{el("pair").value=28;sequence("512");const wrap=document.querySelector(".orderplot .scroll");wrap.scrollLeft=wrap.scrollWidth;};
+sequence(seq);selectCase();
+</script>
+</body>
+</html>

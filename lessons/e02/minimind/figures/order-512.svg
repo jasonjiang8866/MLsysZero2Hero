@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 380" width="770" height="380" role="img" aria-label="MiniMind · S=512 · prefill paired saving / 逐对节省时间 (µs)">
+<title>MiniMind · S=512 · prefill paired saving / 逐对节省时间 (µs)</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif">
+<text x="12.00" y="25.00" fill="#172f39" font-size="17" font-weight="700" text-anchor="start">A − B  (µs)</text>
+<circle cx="188.00" cy="19.00" r="5.5" fill="#bc4728"/>
+<text x="201.00" y="25.00" fill="#bc4728" font-size="16" font-weight="600" text-anchor="start">AB · native first</text>
+<path d="M385.00,12.00l7,7 -7,7 -7,-7z" fill="#007269"/>
+<text x="398.00" y="25.00" fill="#007269" font-size="16" font-weight="600" text-anchor="start">BA · Triton first</text>
+<text x="753.00" y="25.00" fill="#172f39" font-size="16" font-weight="700" text-anchor="end">S = 512</text>
+<line x1="59.00" x2="751.00" y1="303.83" y2="303.83" stroke="#d9e2df" stroke-width="1"/>
+<text x="49.00" y="308.83" fill="#526871" font-size="15" font-weight="400" text-anchor="end">-300</text>
+<line x1="59.00" x2="751.00" y1="259.50" y2="259.50" stroke="#d9e2df" stroke-width="1"/>
+<text x="49.00" y="264.50" fill="#526871" font-size="15" font-weight="400" text-anchor="end">-200</text>
+<line x1="59.00" x2="751.00" y1="215.17" y2="215.17" stroke="#d9e2df" stroke-width="1"/>
+<text x="49.00" y="220.17" fill="#526871" font-size="15" font-weight="400" text-anchor="end">-100</text>
+<line x1="59.00" x2="751.00" y1="170.83" y2="170.83" stroke="#172f39" stroke-width="1.6"/>
+<text x="49.00" y="175.83" fill="#526871" font-size="15" font-weight="400" text-anchor="end">0</text>
+<line x1="59.00" x2="751.00" y1="126.50" y2="126.50" stroke="#d9e2df" stroke-width="1"/>
+<text x="49.00" y="131.50" fill="#526871" font-size="15" font-weight="400" text-anchor="end">100</text>
+<line x1="59.00" x2="751.00" y1="82.17" y2="82.17" stroke="#d9e2df" stroke-width="1"/>
+<text x="49.00" y="87.17" fill="#526871" font-size="15" font-weight="400" text-anchor="end">200</text>
+<text x="78.00" y="349.00" fill="#526871" font-size="16" font-weight="400" text-anchor="middle">0</text>
+<text x="190.50" y="349.00" fill="#526871" font-size="16" font-weight="400" text-anchor="middle">5</text>
+<text x="303.00" y="349.00" fill="#526871" font-size="16" font-weight="400" text-anchor="middle">10</text>
+<text x="415.50" y="349.00" fill="#526871" font-size="16" font-weight="400" text-anchor="middle">15</text>
+<text x="528.00" y="349.00" fill="#526871" font-size="16" font-weight="400" text-anchor="middle">20</text>
+<text x="640.50" y="349.00" fill="#526871" font-size="16" font-weight="400" text-anchor="middle">25</text>
+<text x="730.50" y="349.00" fill="#526871" font-size="16" font-weight="400" text-anchor="middle">29</text>
+<text x="413.00" y="373.00" fill="#526871" font-size="15" font-weight="400" text-anchor="middle">Pair index / 配对序号</text>
+<line x1="78.00" x2="78.00" y1="170.83" y2="180.25" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="0" aria-label="#0 · AB · -21.251 µs"><title>#0 · AB · -21.251 µs</title>
+<circle cx="78.00" cy="180.25" r="5.5" fill="#bc4728"/>
+<rect x="68.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="100.50" x2="100.50" y1="170.83" y2="150.45" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="1" aria-label="#1 · BA · +45.976 µs"><title>#1 · BA · +45.976 µs</title>
+<path d="M100.50,143.45l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="90.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="123.00" x2="123.00" y1="170.83" y2="180.64" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="2" aria-label="#2 · AB · -22.121 µs"><title>#2 · AB · -22.121 µs</title>
+<circle cx="123.00" cy="180.64" r="5.5" fill="#bc4728"/>
+<rect x="113.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="145.50" x2="145.50" y1="170.83" y2="151.25" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="3" aria-label="#3 · BA · +44.163 µs"><title>#3 · BA · +44.163 µs</title>
+<path d="M145.50,144.25l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="135.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="168.00" x2="168.00" y1="170.83" y2="166.62" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="4" aria-label="#4 · AB · +9.498 µs"><title>#4 · AB · +9.498 µs</title>
+<circle cx="168.00" cy="166.62" r="5.5" fill="#bc4728"/>
+<rect x="158.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="190.50" x2="190.50" y1="170.83" y2="155.10" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="5" aria-label="#5 · BA · +35.497 µs"><title>#5 · BA · +35.497 µs</title>
+<path d="M190.50,148.10l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="180.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="213.00" x2="213.00" y1="170.83" y2="189.01" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="6" aria-label="#6 · AB · -40.998 µs"><title>#6 · AB · -40.998 µs</title>
+<circle cx="213.00" cy="189.01" r="5.5" fill="#bc4728"/>
+<rect x="203.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="235.50" x2="235.50" y1="170.83" y2="142.15" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="7" aria-label="#7 · BA · +64.702 µs"><title>#7 · BA · +64.702 µs</title>
+<path d="M235.50,135.15l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="225.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="258.00" x2="258.00" y1="170.83" y2="176.11" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="8" aria-label="#8 · AB · -11.893 µs"><title>#8 · AB · -11.893 µs</title>
+<circle cx="258.00" cy="176.11" r="5.5" fill="#bc4728"/>
+<rect x="248.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="280.50" x2="280.50" y1="170.83" y2="168.03" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="9" aria-label="#9 · BA · +6.322 µs"><title>#9 · BA · +6.322 µs</title>
+<path d="M280.50,161.03l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="270.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="303.00" x2="303.00" y1="170.83" y2="153.03" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="10" aria-label="#10 · AB · +40.155 µs"><title>#10 · AB · +40.155 µs</title>
+<circle cx="303.00" cy="153.03" r="5.5" fill="#bc4728"/>
+<rect x="293.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="325.50" x2="325.50" y1="170.83" y2="144.83" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="11" aria-label="#11 · BA · +58.650 µs"><title>#11 · BA · +58.650 µs</title>
+<path d="M325.50,137.83l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="315.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="348.00" x2="348.00" y1="170.83" y2="167.44" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="12" aria-label="#12 · AB · +7.665 µs"><title>#12 · AB · +7.665 µs</title>
+<circle cx="348.00" cy="167.44" r="5.5" fill="#bc4728"/>
+<rect x="338.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="370.50" x2="370.50" y1="170.83" y2="143.37" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="13" aria-label="#13 · BA · +61.957 µs"><title>#13 · BA · +61.957 µs</title>
+<path d="M370.50,136.37l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="360.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="393.00" x2="393.00" y1="170.83" y2="158.81" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="14" aria-label="#14 · AB · +27.111 µs"><title>#14 · AB · +27.111 µs</title>
+<circle cx="393.00" cy="158.81" r="5.5" fill="#bc4728"/>
+<rect x="383.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="415.50" x2="415.50" y1="170.83" y2="166.97" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="15" aria-label="#15 · BA · +8.706 µs"><title>#15 · BA · +8.706 µs</title>
+<path d="M415.50,159.97l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="405.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="438.00" x2="438.00" y1="170.83" y2="177.26" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="16" aria-label="#16 · AB · -14.507 µs"><title>#16 · AB · -14.507 µs</title>
+<circle cx="438.00" cy="177.26" r="5.5" fill="#bc4728"/>
+<rect x="428.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="460.50" x2="460.50" y1="170.83" y2="148.65" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="17" aria-label="#17 · BA · +50.044 µs"><title>#17 · BA · +50.044 µs</title>
+<path d="M460.50,141.65l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="450.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="483.00" x2="483.00" y1="170.83" y2="194.27" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="18" aria-label="#18 · AB · -52.869 µs"><title>#18 · AB · -52.869 µs</title>
+<circle cx="483.00" cy="194.27" r="5.5" fill="#bc4728"/>
+<rect x="473.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="505.50" x2="505.50" y1="170.83" y2="158.49" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="19" aria-label="#19 · BA · +27.842 µs"><title>#19 · BA · +27.842 µs</title>
+<path d="M505.50,151.49l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="495.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="528.00" x2="528.00" y1="170.83" y2="87.33" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="20" aria-label="#20 · AB · +188.343 µs"><title>#20 · AB · +188.343 µs</title>
+<circle cx="528.00" cy="87.33" r="5.5" fill="#bc4728"/>
+<rect x="518.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="550.50" x2="550.50" y1="170.83" y2="163.14" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="21" aria-label="#21 · BA · +17.362 µs"><title>#21 · BA · +17.362 µs</title>
+<path d="M550.50,156.14l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="540.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="573.00" x2="573.00" y1="170.83" y2="184.21" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="22" aria-label="#22 · AB · -30.177 µs"><title>#22 · AB · -30.177 µs</title>
+<circle cx="573.00" cy="184.21" r="5.5" fill="#bc4728"/>
+<rect x="563.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="595.50" x2="595.50" y1="170.83" y2="131.84" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="23" aria-label="#23 · BA · +87.965 µs"><title>#23 · BA · +87.965 µs</title>
+<path d="M595.50,124.84l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="585.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="618.00" x2="618.00" y1="170.83" y2="182.95" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="24" aria-label="#24 · AB · -27.342 µs"><title>#24 · AB · -27.342 µs</title>
+<circle cx="618.00" cy="182.95" r="5.5" fill="#bc4728"/>
+<rect x="608.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="640.50" x2="640.50" y1="170.83" y2="145.80" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="25" aria-label="#25 · BA · +56.456 µs"><title>#25 · BA · +56.456 µs</title>
+<path d="M640.50,138.80l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="630.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="663.00" x2="663.00" y1="170.83" y2="191.17" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="26" aria-label="#26 · AB · -45.876 µs"><title>#26 · AB · -45.876 µs</title>
+<circle cx="663.00" cy="191.17" r="5.5" fill="#bc4728"/>
+<rect x="653.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="685.50" x2="685.50" y1="170.83" y2="138.74" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="27" aria-label="#27 · BA · +72.395 µs"><title>#27 · BA · +72.395 µs</title>
+<path d="M685.50,131.74l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="675.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="708.00" x2="708.00" y1="170.83" y2="300.86" stroke="#bc4728" stroke-width="1.4"/>
+<g data-pair="28" aria-label="#28 · AB · -293.290 µs"><title>#28 · AB · -293.290 µs</title>
+<circle cx="708.00" cy="300.86" r="5.5" fill="#bc4728"/>
+<rect x="698.00" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<line x1="730.50" x2="730.50" y1="170.83" y2="166.29" stroke="#007269" stroke-width="1.4"/>
+<g data-pair="29" aria-label="#29 · BA · +10.239 µs"><title>#29 · BA · +10.239 µs</title>
+<path d="M730.50,159.29l7,7 -7,7 -7,-7z" fill="#007269"/>
+<rect x="720.50" y="43" width="20" height="289" fill="#1c4f67" fill-opacity="0" pointer-events="all"/></g>
+<text x="517.00" y="92.33" fill="#bc4728" font-size="15" font-weight="600" text-anchor="end">+188.34</text>
+<text x="697.00" y="305.86" fill="#bc4728" font-size="15" font-weight="600" text-anchor="end">-293.29</text>
+</g></svg>

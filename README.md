@@ -8,6 +8,8 @@ For learners who can already code and train a model. “Zero” means no prior s
 
 **Start the labs.** [E00 passed on an RTX 4090](https://github.com/jasonjiang8866/MLsysZero2Hero/actions/runs/44523422041). In [E01 · Why is the GPU waiting?](lessons/e01/README.md), compare host delays and fragmented launches on one GPU. The lesson and runner are available for local use. [Four RTX 4090 traces and worked diagnosis](docs/results/e01-45288496471.md) are available for offline study. Continue with [E02 · Write a fused RMSNorm kernel](lessons/e02/README.md) to implement a forward kernel and compare its accuracy, launch count and latency with eager PyTorch. [RTX 4090 results and 20 traces](docs/results/e02-48283962034.md).
 
+**E02 advanced · CPU lab.** [Why did a 46% reduction in RMSNorm latency yield less than 0.5% higher MiniMind prefill throughput?](lessons/e02/minimind/README.md) Test the assumptions behind Amdahl’s law and inspect execution order with real pairs.
+
 ## Start with a question
 
 **Why would 2,048 GPUs spend time waiting?**

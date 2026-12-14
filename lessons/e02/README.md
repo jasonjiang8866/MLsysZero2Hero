@@ -33,3 +33,5 @@ The runner compares both implementations with a CPU FP64 reference on identical 
 - **Worked reasoning.** Inactive lanes contribute zero to the sum, and the divisor is the logical width. FP32 accumulation avoids overflow when squaring −512. A stride of two can spread neighboring loads across more memory transactions. A single row launches only one Triton program, so most SMs may have no work. Test those predictions with the measurements. A slower fused result is a valid finding.
 
 The [RTX 4090 results and traces](../../docs/results/e02-48283962034.md) cover all ten forward cases. Next, implement [stable softmax and its backward pass](softmax.md).
+
+**Advanced CPU exercise.** [From RMSNorm to MiniMind prefill](minimind/README.md) replays the ten cases and 20 traces here alongside a separate model run. Predict the saving from 16 changes, then check paired differences by execution order.

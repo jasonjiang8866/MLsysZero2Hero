@@ -8,6 +8,8 @@
 
 **动手实验。** [E00 已在 RTX 4090 上通过端到端验收](https://github.com/jasonjiang8866/MLsysZero2Hero/actions/runs/44523422041)。下一课 [E01 · GPU 在等什么？](lessons/e01/README.zh-CN.md) 用单卡对比主机供数延迟与小算子启动开销。讲义和实验程序可在本地使用，[四组 RTX 4090 原始 trace 和诊断结果](docs/results/e01-45288496471.md)已可离线复查。接着进入 [E02 · 动手写一个融合的 RMSNorm 算子](lessons/e02/README.zh-CN.md)，比较手写前向 kernel 与 PyTorch eager 的数值误差、启动次数和延迟。 [十组 RTX 4090 实测与 20 份 trace](docs/results/e02-48283962034.md)。
 
+**E02 进阶 · CPU 练习。** [RMSNorm 延迟降了 46%，为什么 MiniMind 的 prefill 吞吐只涨了不到 0.5%？](lessons/e02/minimind/README.zh-CN.md) 用真实配对数据检验 Amdahl 定律的假设和执行顺序偏差。
+
 ## 从一个问题开始
 
 **2,048 张 GPU，为什么还需要等待？**

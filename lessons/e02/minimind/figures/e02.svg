@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 582" width="860" height="582" role="img" aria-label="E02 · 10 matched operator cases / 十组算子对照 · p50 (µs)">
+<title>E02 · 10 matched operator cases / 十组算子对照 · p50 (µs)</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g font-family="Arial, Noto Sans CJK SC, sans-serif">
+<text x="12.00" y="24.00" fill="#172f39" font-size="17" font-weight="700" text-anchor="start">E02   /   p50 (µs)</text>
+<rect x="237.00" y="12.00" width="23.00" height="11.00" rx="2" fill="#637b85"/>
+<text x="267.00" y="24.00" fill="#637b85" font-size="16" font-weight="700" text-anchor="start">eager</text>
+<rect x="349.00" y="12.00" width="23.00" height="11.00" rx="2" fill="#007269"/>
+<text x="379.00" y="24.00" fill="#007269" font-size="16" font-weight="700" text-anchor="start">fused</text>
+<text x="729.00" y="24.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="middle">A / B</text>
+<text x="811.00" y="24.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="middle">Kernels</text>
+<line x1="222.00" x2="222.00" y1="49.00" y2="558.00" stroke="#d9e2df" stroke-width="1"/>
+<text x="222.00" y="576.00" fill="#526871" font-size="15" font-weight="400" text-anchor="middle">0</text>
+<line x1="299.50" x2="299.50" y1="49.00" y2="558.00" stroke="#d9e2df" stroke-width="1"/>
+<text x="299.50" y="576.00" fill="#526871" font-size="15" font-weight="400" text-anchor="middle">10</text>
+<line x1="377.00" x2="377.00" y1="49.00" y2="558.00" stroke="#d9e2df" stroke-width="1"/>
+<text x="377.00" y="576.00" fill="#526871" font-size="15" font-weight="400" text-anchor="middle">20</text>
+<line x1="454.50" x2="454.50" y1="49.00" y2="558.00" stroke="#d9e2df" stroke-width="1"/>
+<text x="454.50" y="576.00" fill="#526871" font-size="15" font-weight="400" text-anchor="middle">30</text>
+<line x1="532.00" x2="532.00" y1="49.00" y2="558.00" stroke="#d9e2df" stroke-width="1"/>
+<text x="532.00" y="576.00" fill="#526871" font-size="15" font-weight="400" text-anchor="middle">40</text>
+<line x1="609.50" x2="609.50" y1="49.00" y2="558.00" stroke="#d9e2df" stroke-width="1"/>
+<text x="609.50" y="576.00" fill="#526871" font-size="15" font-weight="400" text-anchor="middle">50</text>
+<text x="12.00" y="77.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP32</text>
+<text x="64.00" y="77.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">1×1024</text>
+<text x="175.00" y="77.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s1</text>
+<rect x="222.00" y="58.00" width="188.08" height="10.00" rx="2" fill="#637b85"/>
+<text x="417.08" y="68.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">24.27</text>
+<rect x="222.00" y="76.00" width="98.41" height="10.00" rx="2" fill="#007269"/>
+<text x="327.41" y="86.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">12.70</text>
+<text x="729.00" y="77.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">1.91×</text>
+<text x="811.00" y="77.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">6 → 1</text>
+<text x="12.00" y="128.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP32</text>
+<text x="64.00" y="128.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">64×1024</text>
+<text x="175.00" y="128.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s1</text>
+<rect x="222.00" y="109.00" width="249.53" height="10.00" rx="2" fill="#637b85"/>
+<text x="478.53" y="119.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">32.20</text>
+<rect x="222.00" y="127.00" width="126.18" height="10.00" rx="2" fill="#007269"/>
+<text x="355.18" y="137.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">16.28</text>
+<text x="729.00" y="128.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">1.98×</text>
+<text x="811.00" y="128.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">6 → 1</text>
+<text x="12.00" y="179.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP32</text>
+<text x="64.00" y="179.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">512×1024</text>
+<text x="175.00" y="179.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s1</text>
+<rect x="222.00" y="160.00" width="250.90" height="10.00" rx="2" fill="#637b85"/>
+<text x="479.90" y="170.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">32.37</text>
+<rect x="222.00" y="178.00" width="112.34" height="10.00" rx="2" fill="#007269"/>
+<text x="341.34" y="188.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">14.50</text>
+<text x="729.00" y="179.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">2.23×</text>
+<text x="811.00" y="179.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">6 → 1</text>
+<text x="12.00" y="230.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP32</text>
+<text x="64.00" y="230.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">64×1000</text>
+<text x="175.00" y="230.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s1</text>
+<rect x="222.00" y="211.00" width="248.17" height="10.00" rx="2" fill="#637b85"/>
+<text x="477.17" y="221.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">32.02</text>
+<rect x="222.00" y="229.00" width="114.74" height="10.00" rx="2" fill="#007269"/>
+<text x="343.74" y="239.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">14.80</text>
+<text x="729.00" y="230.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">2.16×</text>
+<text x="811.00" y="230.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">6 → 1</text>
+<text x="12.00" y="281.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP32</text>
+<text x="64.00" y="281.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">64×1000</text>
+<text x="175.00" y="281.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s2</text>
+<rect x="222.00" y="262.00" width="251.37" height="10.00" rx="2" fill="#637b85"/>
+<text x="480.37" y="272.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">32.44</text>
+<rect x="222.00" y="280.00" width="109.36" height="10.00" rx="2" fill="#007269"/>
+<text x="338.36" y="290.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">14.11</text>
+<text x="729.00" y="281.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">2.30×</text>
+<text x="811.00" y="281.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">6 → 1</text>
+<text x="12.00" y="346.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP16</text>
+<text x="64.00" y="346.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">1×1024</text>
+<text x="175.00" y="346.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s1</text>
+<rect x="222.00" y="327.00" width="373.26" height="10.00" rx="2" fill="#637b85"/>
+<text x="602.26" y="337.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">48.16</text>
+<rect x="222.00" y="345.00" width="114.90" height="10.00" rx="2" fill="#007269"/>
+<text x="343.90" y="355.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">14.83</text>
+<text x="729.00" y="346.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">3.25×</text>
+<text x="811.00" y="346.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">9 → 1</text>
+<text x="12.00" y="397.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP16</text>
+<text x="64.00" y="397.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">64×1024</text>
+<text x="175.00" y="397.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s1</text>
+<rect x="222.00" y="378.00" width="378.51" height="10.00" rx="2" fill="#637b85"/>
+<text x="607.51" y="388.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">48.84</text>
+<rect x="222.00" y="396.00" width="113.06" height="10.00" rx="2" fill="#007269"/>
+<text x="342.06" y="406.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">14.59</text>
+<text x="729.00" y="397.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">3.35×</text>
+<text x="811.00" y="397.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">9 → 1</text>
+<text x="12.00" y="448.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP16</text>
+<text x="64.00" y="448.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">512×1024</text>
+<text x="175.00" y="448.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s1</text>
+<rect x="222.00" y="429.00" width="378.21" height="10.00" rx="2" fill="#637b85"/>
+<text x="607.21" y="439.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">48.80</text>
+<rect x="222.00" y="447.00" width="111.72" height="10.00" rx="2" fill="#007269"/>
+<text x="340.72" y="457.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">14.42</text>
+<text x="729.00" y="448.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">3.39×</text>
+<text x="811.00" y="448.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">9 → 1</text>
+<text x="12.00" y="499.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP16</text>
+<text x="64.00" y="499.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">64×1000</text>
+<text x="175.00" y="499.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s1</text>
+<rect x="222.00" y="480.00" width="376.76" height="10.00" rx="2" fill="#637b85"/>
+<text x="605.76" y="490.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">48.61</text>
+<rect x="222.00" y="498.00" width="111.66" height="10.00" rx="2" fill="#007269"/>
+<text x="340.66" y="508.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">14.41</text>
+<text x="729.00" y="499.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">3.37×</text>
+<text x="811.00" y="499.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">9 → 1</text>
+<text x="12.00" y="550.00" fill="#172f39" font-size="15" font-weight="700" text-anchor="start">FP16</text>
+<text x="64.00" y="550.00" fill="#172f39" font-size="15" font-weight="500" text-anchor="start">64×1000</text>
+<text x="175.00" y="550.00" fill="#526871" font-size="15" font-weight="500" text-anchor="start">s2</text>
+<rect x="222.00" y="531.00" width="382.22" height="10.00" rx="2" fill="#637b85"/>
+<text x="611.22" y="541.00" fill="#637b85" font-size="14" font-weight="600" text-anchor="start">49.32</text>
+<rect x="222.00" y="549.00" width="114.27" height="10.00" rx="2" fill="#007269"/>
+<text x="343.27" y="559.00" fill="#007269" font-size="14" font-weight="600" text-anchor="start">14.74</text>
+<text x="729.00" y="550.00" fill="#007269" font-size="16" font-weight="700" text-anchor="middle">3.34×</text>
+<text x="811.00" y="550.00" fill="#172f39" font-size="16" font-weight="600" text-anchor="middle">9 → 1</text>
+<line x1="12.00" x2="844.00" y1="309.00" y2="309.00" stroke="#d9e2df" stroke-width="1.5"/>
+</g></svg>
