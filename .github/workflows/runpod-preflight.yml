@@ -1,6 +1,11 @@
 name: Course RunPod read-only preflight
 on:
   workflow_dispatch:
+    inputs:
+      check_account:
+        description: Also verify account and billing read access without reporting amounts
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -21,10 +26,14 @@ jobs:
           version: '0.13.5'
           enable-cache: false
       - run: uv sync --locked --no-dev --python 3.12
-      - name: Read catalog and inventory only
+      - name: Read catalog, inventory and optional account fields
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
-        run: uv run --locked --no-dev mlsys-lab preflight --output out/preflight
+          CHECK_ACCOUNT: ${{ inputs.check_account }}
+        run: |
+          args=()
+          if [[ "$CHECK_ACCOUNT" == "true" ]]; then args+=(--check-account); fi
+          uv run --locked --no-dev mlsys-lab preflight --output out/preflight "${args[@]}"
       - name: Upload sanitized observations
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

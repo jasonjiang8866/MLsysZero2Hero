@@ -132,3 +132,122 @@ def test_cli_errors_do_not_echo_sensitive_inputs(tmp_path):
     assert result.returncode == 2
     assert "private-secret" not in result.stdout + result.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_default_catalog_check_does_not_read_account(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "mlsys_lab.preflight.account_checks", lambda: pytest.fail("unexpected read")
+    )
+    report = observe(tmp_path / "out", ReadOnlyFake())
+    assert "account_checks" not in report
+
+
+def test_account_check_keeps_values_private_and_does_not_grant_admission(tmp_path, monkeypatch):
+    import io
+
+    from mlsys_lab import account
+
+    monkeypatch.setenv("RUNPOD_API_KEY", "private-secret")
+    calls = []
+
+    class FakeOpener:
+        def open(self, req, timeout):
+            assert req.get_method() == "GET" and req.data is None and timeout == 10
+            assert req.get_header("Authorization") == "Bearer private-secret"
+            calls.append(req.full_url)
+            if req.full_url.endswith("/account/limits"):
+                return io.BytesIO(b'{"spendRate":{"current":0,"limit":4321}}')
+            return io.BytesIO(b'{"balanceAmount":412.27,"private":"do-not-print"}')
+
+    monkeypatch.setattr(account, "build_opener", lambda handler: FakeOpener())
+    output = tmp_path / "out"
+    report = observe(output, ReadOnlyFake(), check_account=True)
+    assert calls == [
+        "https://api.runpod.io/v2/account/limits",
+        "https://api.runpod.io/v2/billing/balance",
+    ]
+    assert report["account_checks"] == {"account:read": "verified", "billing:read": "verified"}
+    assert not report["paid_launch_enabled"] and not report["gpu_executed"]
+    assert "ledger_balance_not_checked_by_discovery" in report["launch_blockers"]
+    saved = (output / "report.json").read_text() + (output / "summary.md").read_text()
+    for token in ("4321", "private-secret", "do-not-print", "412.27"):
+        assert token not in saved
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"{}",
+        b'{"spendRate":null}',
+        b'{"spendRate":{"limit":0}}',
+        b'{"spendRate":{"current":null}}',
+        b'{"spendRate":{"current":false}}',
+        b'{"spendRate":{"current":"0"}}',
+        b'{"spendRate":{"current":-0.1}}',
+        b'{"spendRate":{"current":NaN}}',
+        b'{"spendRate":{"current":Infinity}}',
+        b'{"spendRate":{"current":0},"errors":["private"]}',
+        b"x" * 64001,
+    ],
+    ids=[
+        "empty",
+        "null",
+        "limit",
+        "missing",
+        "bool",
+        "string",
+        "negative",
+        "nan",
+        "inf",
+        "error",
+        "large",
+    ],
+)
+def test_invalid_account_rate_fails_only_requested_check(body, tmp_path, monkeypatch, capsys):
+    import io
+    from unittest.mock import Mock
+
+    from mlsys_lab import account, cli
+
+    opener = Mock()
+    opener.open.side_effect = [io.BytesIO(body), io.BytesIO(b'{"balanceAmount":0}')]
+    monkeypatch.setenv("RUNPOD_API_KEY", "private-secret")
+    monkeypatch.setattr(account, "build_opener", lambda handler: opener)
+    monkeypatch.setattr("mlsys_lab.preflight.ReadOnlyRunPod", ReadOnlyFake)
+    output = tmp_path / "out"
+    monkeypatch.setattr(
+        sys, "argv", ["lab", "preflight", "--output", str(output), "--check-account"]
+    )
+    assert cli.main() == 2
+    report = json.loads((output / "report.json").read_text())
+    assert report["account_checks"] == {
+        "account:read": "invalid_response",
+        "billing:read": "verified",
+    }
+    assert (
+        report["query_status"] == "ok" and "account_reads_unverified" in report["launch_blockers"]
+    )
+    assert "private" not in capsys.readouterr().out + json.dumps(report)
+
+
+def test_scope_denial_and_missing_key_are_sanitized(monkeypatch):
+    import io
+    from unittest.mock import Mock
+    from urllib.error import HTTPError
+
+    from mlsys_lab import account
+
+    opener = Mock()
+    opener.open.side_effect = [
+        io.BytesIO(b'{"spendRate":{"current":0.05}}'),
+        HTTPError("private-url", 403, "private-message", {}, io.BytesIO(b"private-body")),
+    ]
+    monkeypatch.setattr(account, "build_opener", lambda handler: opener)
+    monkeypatch.delenv("RUNPOD_API_KEY", raising=False)
+    assert set(account.account_checks().values()) == {"credentials_missing"}
+    opener.open.assert_not_called()
+    monkeypatch.setenv("RUNPOD_API_KEY", "private-secret")
+    assert account.account_checks() == {
+        "account:read": "verified",
+        "billing:read": "permission_denied",
+    }

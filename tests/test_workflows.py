@@ -31,6 +31,7 @@ def test_cloud_workflow_is_manual_main_only_and_get_only():
     value = workflow("runpod-preflight.yml")
     assert set(value["on"]) == {"workflow_dispatch"}
     assert value["permissions"] == {"contents": "read"}
+    assert value["on"]["workflow_dispatch"]["inputs"]["check_account"]["default"] == "false"
     job = value["jobs"]["observe"]
     assert "refs/heads/main" in job["if"] and "MLsysZero2Hero" in job["if"]
     run = "\n".join(s.get("run", "") for s in job["steps"])
@@ -39,6 +40,8 @@ def test_cloud_workflow_is_manual_main_only_and_get_only():
     secret_steps = [s for s in job["steps"] if "RUNPOD_API_KEY" in s.get("env", {})]
     assert len(secret_steps) == 1
     assert "mlsys-lab preflight" in secret_steps[0]["run"]
+    assert "inputs.check_account" in secret_steps[0]["env"]["CHECK_ACCOUNT"]
+    assert "--check-account" in secret_steps[0]["run"]
 
 
 def test_ci_has_no_cloud_secrets_and_pins_actions():

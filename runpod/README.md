@@ -10,6 +10,27 @@ The owner reports RUNPOD_API_KEY is configured; presence/connectivity remain unv
 
 The current connector exposes no workflow-dispatch tool; local gh is unauthenticated. No browser session was probed. Broker source and its successful regression evidence were inspected; its campaign-bound paid controller cannot be used as this project's budget authority. / 已检查 Broker 源码与成功回归，但不能借用其项目预算与付费控制器。
 
+## Optional account check / 可选账户检查
+
+The [manual preflight](../.github/workflows/runpod-preflight.yml) on `main` accepts
+`check_account` (off by default). This adds two REST v2 GET requests using the
+existing repository secret. The CLI flag is `mlsys-lab preflight --check-account --output out/preflight`.
+
+| Scope / 权限 | Field / 字段 |
+| --- | --- |
+| `account:read` | [`spendRate.current`, USD/hour](https://docs.runpod.io/api-reference-v2/account/get-account-limits) |
+| `billing:read` | [`balanceAmount`, USD](https://docs.runpod.io/api-reference-v2/billing/get-the-account-balance) |
+
+`report.json` stores status per scope. A numeric zero is valid. Missing or invalid
+data, including a limit without a current rate, fails the requested check.
+A successful read establishes field availability only. The course controller and
+its pinned broker have no GraphQL budget dependency. The course ledger continues
+to enforce the USD and aggregate GPU-minute caps independently.
+
+手动预检可勾选 `check_account`，默认关闭。仅记录各项读取状态，金额和密钥不写入报告。
+缺少实时支出或仅有上限时，本次可选检查失败。该检查不预留费用、不创建 Pod，
+也不影响 E00–E02 使用的项目账本和累计额度。
+
 ## Authorization record / 授权记录
 
 - Project: jasonjiang8866/MLsysZero2Hero; initial course validation experiments.
