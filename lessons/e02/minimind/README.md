@@ -2,6 +2,8 @@
 
 [简体中文](README.zh-CN.md) · [E02 forward lab](../README.md) · [Data and revisions](data/SOURCES.md)
 
+**Continue to [Case II · CUDA Graph replay](graph_replay/README.md).** Compare eager, static eager and replay on a different physical RTX 4090 using the December 15 study.
+
 **Research question**  How can a 46% drop in isolated latency coexist with less than 0.5% higher prefill throughput? Use two RTX 4090 archives to decide which measurements belong in the same calculation.
 
 Prerequisites are Python, [RMSNorm fusion](../README.md) and medians. This T0 exercise uses the Python 3.12 standard library and two archived runs in this repository. No package installation, weights or GPU are needed.

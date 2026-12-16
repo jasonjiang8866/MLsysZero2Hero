@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E02 · Kernel fusion × CUDA Graphs</title>
+<style>
+:root{ color-scheme: light dark; --bg: #f4f6fa; --card: #fff; --ink: #18263a; --muted: #53647b; --line: #dce3ee; --native: #557ac3; --triton: #008b79; --soft: #edf4ff; --accent: #244c96}
+*{ box-sizing: border-box}
+body{ margin: 0; font: 15px/1.55 system-ui,-apple-system,sans-serif; background: var(--bg); color: var(--ink)}
+main{ max-width: 1100px; margin: auto; padding: 24px 20px 64px}
+header{ background: #172d4d; color: #fff; border-radius: 20px; padding: 28px; margin-bottom: 20px}
+header p{ color: #d8e5fa; max-width: 840px}
+h1{ font-size: clamp(26px,4vw,43px); letter-spacing: -.04em; line-height: 1.12; margin: 12px 0}
+h2{ font-size: 20px; margin: 0 0 10px}
+h3{ font-size: 15px; margin: 0 0 6px}
+.eyebrow{ font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase}
+.headrow,.controls,.legend,.flex{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap}
+.headrow{ justify-content: space-between}
+.controls{ background: var(--card); padding: 16px; border-radius: 14px; border: 1px solid var(--line); margin: 18px 0}
+.controls label{ display: grid; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600}
+.controls select,button{ font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px}
+button{ cursor: pointer}
+button[aria-pressed=true]{ background: var(--accent); color: #fff; border-color: var(--accent)}
+header button{ color: #fff; background: #29466e; border-color: #617b9c}
+button:focus-visible,select:focus-visible,input:focus-visible{ outline: 3px solid #e3a72c; outline-offset: 2px}
+.grid{ display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px}
+.panel{ background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin: 16px 0}
+.grid>.panel{ margin: 0; min-width: 0}
+.kpis{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px}
+.kpi{ background: var(--soft); border-radius: 10px; padding: 14px; min-width: 0}
+.kpi strong{ display: block; font-size: clamp(18px,3vw,29px); letter-spacing: -.04em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums}
+.muted,small{ color: var(--muted)}
+.note{ border-left: 3px solid var(--accent); padding: 8px 12px; background: var(--soft); border-radius: 4px; margin: 12px 0}
+.barrow{ display: grid; grid-template-columns: 86px minmax(20px,1fr) 124px; gap: 8px; align-items: center; margin: 10px 0; font-variant-numeric: tabular-nums}
+.bartrack{ height: 15px; border-radius: 4px; background: var(--bg); overflow: hidden}
+.bar{ height: 100%; border-radius: 4px}
+.native{ background: var(--native)}
+.triton{ background: var(--triton)}
+.dot{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px}
+.leg{ font-size: 13px; color: var(--muted)}
+.chart{ width: 100%; height: auto; display: block; margin: 8px 0; overflow: visible}
+.tablewrap{ overflow-x: auto}
+table{ border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums}
+th,td{ text-align: right; padding: 9px 8px; border-bottom: 1px solid var(--line); white-space: nowrap}
+th:first-child,td:first-child{ text-align: left}
+th{ font-size: 12px; color: var(--muted)}
+tr.selected{ background: var(--soft)}
+details{ border-top: 1px solid var(--line); padding: 12px 0}
+summary{ cursor: pointer; font-weight: 600}
+input[type=range]{ width: 100%; accent-color: var(--accent)}
+code{ font-size: 12px; overflow-wrap: anywhere}
+a{ color: var(--accent)}
+.pill{ font-size: 12px; display: inline-block; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px}
+.quiz button{ margin: 3px 3px 3px 0; white-space: normal; text-align: left}
+.quizoutput{ min-height: 25px; font-weight: 600}
+#pairs circle{ cursor: pointer}
+#pairValue{ display: block; font-size: 13px; font-variant-numeric: tabular-nums}
+#orderStats,#binDetails{ font-size: 13px; color: var(--muted); margin-top: 6px}
+#timeline{ overflow-x: auto}
+#timeline svg{ min-width: 530px}
+.barrow strong{ text-align: right}
+#predictionFeedback:empty,#quizFeedback:empty{ display: none}
+#predictionFeedback,#quizFeedback{ padding-top: 8px}
+#timeline rect[data-bin]{ cursor: crosshair}
+header button[aria-pressed=true]{ background: #fff; color: #172d4d; border-color: #fff}
+.source{ font-size: 12px; overflow-wrap: anywhere}
+@media(max-width: 650px){
+main{ padding: 12px}
+header{ padding: 20px}
+.grid{ grid-template-columns: minmax(0,1fr)}
+.kpis{ grid-template-columns: 1fr 1fr}
+.kpis .kpi:first-child{ grid-column: span 2}
+.panel{ padding: 14px}
+.barrow{ grid-template-columns: 52px minmax(16px,1fr) 98px; font-size: 12px}
+.controls{ gap: 8px}
+.controls label{ flex: 1; min-width: 125px}
+.headrow{ align-items: flex-start}
+}
+@media(prefers-color-scheme: dark){
+:root{ --bg: #121923; --card: #1c2635; --ink: #e6edf7; --muted: #adbcd1; --line: #35465e; --native: #82a9f3; --triton: #53c9b2; --soft: #253650; --accent: #91b7ff}
+button[aria-pressed=true]{ color: #14213a}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="headrow">
+      <span class="eyebrow">MLsysZero2Hero / E02 · Case II</span>
+      <div>
+        <button id="zh" aria-pressed="true">中文</button>
+        <button id="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+    <h1 data-i="title"></h1>
+    <p data-i="intro"></p>
+    <div class="flex">
+      <span class="pill">2026-12-15 · RTX 4090</span>
+      <span class="pill">MiniMind-3 64M · FP16 · B=1</span>
+      <span class="pill" data-i="verified"></span>
+    </div>
+  </header>
+  <section class="panel">
+    <h2 data-i="predict"></h2>
+    <p data-i="prediction"></p>
+    <div class="quiz" id="predictionButtons">
+      <button data-predict="eager">Eager</button>
+      <button data-predict="static_eager">Static eager</button>
+      <button data-predict="graph">Graph replay</button>
+    </div>
+    <div class="quizoutput" id="predictionFeedback" aria-live="polite"></div>
+  </section>
+  <section class="controls" aria-label="Experiment controls">
+    <label>
+      <span data-i="sequence"></span>
+      <select id="length">
+        <option value="128">128</option>
+        <option value="512">512</option>
+      </select>
+    </label>
+    <label>
+      <span data-i="workload"></span>
+      <select id="workload">
+        <option value="prefill" data-i="prefill"></option>
+        <option value="rmsnorm">RMSNorm</option>
+      </select>
+    </label>
+    <label>
+      <span data-i="mode"></span>
+      <select id="mode">
+        <option value="eager">Eager</option>
+        <option value="static_eager">Static eager</option>
+        <option value="graph">Graph replay</option>
+      </select>
+    </label>
+    <span class="muted" id="modeHelp"></span>
+  </section>
+  <section class="panel" aria-live="polite">
+    <h2 data-i="wall"></h2>
+    <div class="kpis">
+      <div class="kpi">
+        <small id="gainLabel"></small>
+        <strong id="gain"></strong>
+      </div>
+      <div class="kpi">
+        <small data-i="saving"></small>
+        <strong id="saving"></strong>
+      </div>
+      <div class="kpi">
+        <small data-i="kernelsRemoved"></small>
+        <strong id="removed"></strong>
+      </div>
+    </div>
+    <div id="wallBars"></div>
+    <p id="tokens" class="muted"></p>
+    <div class="note" id="modeExplanation"></div>
+  </section>
+  <div class="grid">
+    <section class="panel">
+      <h2 data-i="launches"></h2>
+      <p data-i="launchNote" class="muted"></p>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i="measure"></th>
+              <th>Native</th>
+              <th>Triton</th>
+            </tr>
+          </thead>
+          <tbody id="countRows"></tbody>
+        </table>
+      </div>
+      <p id="unitNote" class="muted"></p>
+    </section>
+    <section class="panel">
+      <h2 data-i="paired"></h2>
+      <p data-i="pairNote" class="muted"></p>
+      <svg class="chart" id="pairs" viewBox="0 0 500 175" role="img"></svg>
+      <div class="legend">
+        <span class="leg">
+          <i class="dot native"></i>AB · <span data-i="ab"></span></span>
+        <span class="leg">
+          <i class="dot triton"></i>BA · <span data-i="ba"></span></span>
+      </div>
+      <label>
+        <span data-i="pairLabel"></span>
+        <strong id="pairIndex"></strong>
+        <input id="pair" type="range" min="0" max="29" step="1" value="0">
+      </label>
+      <output id="pairValue" for="pair"></output>
+      <div id="orderStats"></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2 data-i="timeline"></h2>
+    <p data-i="timelineNote" class="muted"></p>
+    <div id="timeline"></div>
+    <div id="binDetails"></div>
+    <div class="legend">
+      <span class="leg">
+        <i class="dot native"></i>
+        <span data-i="gpuKernel"></span>
+      </span>
+      <span class="leg">
+        <i class="dot triton"></i>
+        <span data-i="fusedKernel"></span>
+      </span>
+    </div>
+    <label class="muted">
+      <span data-i="zoom"></span>
+      <strong id="zoomLabel">100%</strong>
+      <input id="zoom" type="range" min="10" max="100" step="10" value="100">
+    </label>
+    <details>
+      <summary data-i="traceInfo"></summary>
+      <div id="traceInfo" class="source"></div>
+    </details>
+  </section>
+  <section class="panel">
+    <h2 data-i="clocks"></h2>
+    <p data-i="clockNote" class="note"></p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-i="measure"></th>
+            <th>Native (µs)</th>
+            <th>Triton (µs)</th>
+          </tr>
+        </thead>
+        <tbody id="clockRows"></tbody>
+      </table>
+    </div>
+    <p data-i="clockLimit" class="muted"></p>
+    <details>
+      <summary data-i="hostBreakdown"></summary>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i="measure"></th>
+              <th>Native (µs)</th>
+              <th>Triton (µs)</th>
+            </tr>
+          </thead>
+          <tbody id="hostBreakdown"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  <section class="panel">
+    <h2 data-i="compare"></h2>
+    <p data-i="compareNote"></p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-i="mode"></th>
+            <th>Native ms</th>
+            <th>Triton ms</th>
+            <th data-i="gainShort"></th>
+            <th data-i="savedShort"></th>
+          </tr>
+        </thead>
+        <tbody id="compareRows"></tbody>
+      </table>
+    </div>
+    <p id="controlComparison" class="muted"></p>
+  </section>
+  <section class="panel">
+    <h2 data-i="amdahl"></h2>
+    <p data-i="amdahlNote"></p>
+    <label>
+      <span data-i="hypShare"></span>
+      <strong id="shareLabel"></strong>
+      <input id="share" type="range" min="0" max="100" step="1" value="10">
+    </label>
+    <label>
+      <span data-i="localSpeed"></span>
+      <strong id="speedLabel"></strong>
+      <input id="localSpeed" type="range" min="1" max="10" step="0.1" value="2">
+    </label>
+    <p id="amdahlValue" style="font-size:23px;font-weight:700"></p>
+    <p id="fitNote" class="note"></p>
+  </section>
+  <section class="panel">
+    <h2 data-i="check"></h2>
+    <div class="quiz" id="quiz">
+      <p data-i="question"></p>
+      <button data-answer="no" data-i="wrong"></button>
+      <button data-answer="yes" data-i="right"></button>
+      <div class="quizoutput" id="quizFeedback" aria-live="polite"></div>
+    </div>
+    <details>
+      <summary data-i="why"></summary>
+      <p data-i="whyAnswer"></p>
+    </details>
+    <details>
+      <summary data-i="oldCase"></summary>
+      <p data-i="oldText"></p>
+    </details>
+    <details>
+      <summary data-i="limits"></summary>
+      <p data-i="limitsText"></p>
+    </details>
+  </section>
+  <section class="panel source">
+    <h2 data-i="sources"></h2>
+    <p>
+      <a href="https://github.com/jasonjiang8866/flashattentionanycard/pull/37">FAAnyCard PR #37</a> · <a href="https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/49439121855">Run 49439121855</a> · <a href="https://github.com/jasonjiang8866/flashattentionanycard/blob/991645004e1f62f5f5c108fcb900dfac1cde48b3/runpod/evidence/minimind-20261215-record.json">Record</a> · <a href="https://github.com/jasonjiang8866/MLsysZero2Hero/blob/main/lessons/e02/minimind/README.md">Case I / 旧案例</a>
+    </p>
+    <p data-i="sourceText"></p>
+    <code id="digests"></code>
+  </section>
+</main>
+<script type="application/json" id="evidence">__EVIDENCE_JSON__</script>
+<script>
+"use strict";
+const dict = {
+  "zh": {
+    "ab": "Native 先测", "ba": "Triton 先测",
+    "title": "从算子融合到 CUDA Graph",
+    "intro": "同一张 RTX 4090，每个条件各 30 组配对。为什么换掉 16 处 RMSNorm 后，Graph 吞吐增益能达到 22.5%，节省的微秒数却更少？",
+    "verified": "20 份 trace 摘要",
+    "predict": "01 · 先预测",
+    "prediction": "在哪一种模式下，将 Native RMSNorm 换成 Triton 的整模型相对吞吐增益最大？选一个，再查看证据。",
+    "sequence": "序列长度 S",
+    "workload": "工作负载",
+    "prefill": "整模型 Prefill",
+    "mode": "执行模式",
+    "wall": "02 · 实测 wall time（无 profiler）",
+    "saving": "p50 绝对节省",
+    "kernelsRemoved": "每单位减少的 kernel 数",
+    "launches": "03 · 一次提交不等于一次执行",
+    "launchNote": "下表为单份 profiler 样本的原始计数。",
+    "measure": "指标",
+    "paired": "04 · 原始配对差值",
+    "pairNote": "每点表示同一索引的 Native − Triton，单位 µs。正值表示 Triton 更快。拖动滑块或点选散点，检查记录与次序。",
+    "timeline": "05 · GPU kernel 在何时开始执行？",
+    "timelineNote": "每臂从自身首个 kernel 归零，取两臂较长的跨度等分为 100 桶。柱高表示该桶开始的 kernel 数。空桶也可能有运行中的 kernel。两臂各采一份 trace。",
+    "gpuKernel": "其他 kernel 启动数",
+    "fusedKernel": "Triton RMSNorm 启动数",
+    "zoom": "显示起始窗口",
+    "traceInfo": "查看原始 trace 文件与 SHA-256",
+    "clocks": "06 · 三种计时，不能直接相减",
+    "clockNote": "第一轮记录同步 wall。第二轮同时记录 host submit 和 CUDA stream span。第三轮单独采集 trace。CPU 和 GPU 可以重叠，stream 也可能等待 host。",
+    "clockLimit": "同一份 GPU trace 的 kernel 跨度减去区间并集可得到间隙。拷贝等活动可能占据这些间隙。无法从 wall 减去 stream 或 host 推导 Python 耗时。",
+    "hostBreakdown": "查看 profiler 提交线程互斥分类（µs / 单位）",
+    "compare": "07 · 三种模式对照（整模）",
+    "compareNote": "同一行比较 Native 和 Triton。要考察 replay，请在同一列比较 Static eager 与 Graph。",
+    "gainShort": "吞吐提升",
+    "savedShort": "节省 µs",
+    "amdahl": "08 · Amdahl 沙盒",
+    "amdahlNote": "假设某个互斥组件占基线比例 f，局部加速为 k，其他部分耗时不变。调整参数，看看整模速度上限。",
+    "hypShare": "假设基线份额 f",
+    "localSpeed": "假设局部加速 k",
+    "check": "09 · 自测与边界",
+    "question": "整模 Graph 的两臂各有一次主机提交。Triton 每次 prefill 仍能少执行 112 次 GPU kernel 吗？",
+    "wrong": "否，一次 Graph launch 只有一个 kernel",
+    "right": "是，Graph 内有多个 kernel 节点",
+    "why": "为什么 static eager 是必要对照？",
+    "whyAnswer": "静态路径预先检查 RoPE 并省去 scalar read、未用 auxiliary loss 和输出容器。Graph replay 复用这个计算，故和 static eager 比较更合理。差异仍含 capture/replay 语义与输出缓冲复用。",
+    "oldCase": "12 月 13 日旧案例还能成立吗？",
+    "oldText": "当然。旧卡 UUID d8964693…，本卡 UUID 2349605e…。原先约 46% 算子延迟下降、整模 <0.5% 吞吐增益，与本次约 6.6% 并不冲突。不同物理卡、不同基线、准备流程不同，不作跨卡因果归因。旧课程与数据保留。",
+    "limits": "是否意味着在线服务可提速 22.5%？",
+    "limitsText": "不能。B=1 固定形状、完整 logits、关闭 KV cache、单卡，Graph 不含 capture/setup。不含动态请求复制、调度、排队、decode 或端到端服务成本。重复 pair 不是独立物理设备。",
+    "sources": "数据来源与可复现性",
+    "sourceText": "课程制作时已复核 20 份原始文件的哈希和摘要。页面使用公开报告和分桶计数。可在本地提供原始归档给 audit.py 逐文件重算。页面离线可用。",
+    "pairLabel": "配对索引"
+  },
+  "en": {
+    "ab": "Native first", "ba": "Triton first",
+    "title": "From kernel fusion to CUDA Graphs",
+    "intro": "One RTX 4090 and 30 pairs per condition. Why does replacing 16 RMSNorms lift graph throughput by 22.5% while saving fewer microseconds than eager?",
+    "verified": "20 trace summaries",
+    "predict": "01 · Make a prediction",
+    "prediction": "Which mode shows the largest relative prefill throughput gain from replacing native RMSNorm with Triton? Choose before exploring the evidence.",
+    "sequence": "Sequence length S",
+    "workload": "Workload",
+    "prefill": "Full model prefill",
+    "mode": "Execution mode",
+    "wall": "02 · Measured wall time (unprofiled)",
+    "saving": "Absolute p50 saving",
+    "kernelsRemoved": "Kernels removed per unit",
+    "launches": "03 · Host launches and GPU executions",
+    "launchNote": "Raw counts from one separately profiled sample.",
+    "measure": "Metric",
+    "paired": "04 · Original paired differences",
+    "pairNote": "Each point is native minus Triton in µs at one original index. A positive value favors Triton. Use the slider or select a point to inspect both times.",
+    "timeline": "05 · When do GPU kernels start?",
+    "timelineNote": "Align each arm to its own first kernel. Divide the longer span into 100 equal bins. Bar height counts kernel starts in each bin. A kernel may run through an empty bin. One trace per arm.",
+    "gpuKernel": "Other kernel starts",
+    "fusedKernel": "Triton RMSNorm starts",
+    "zoom": "Visible initial window",
+    "traceInfo": "Inspect raw trace filenames and SHA-256",
+    "clocks": "06 · Which timings overlap?",
+    "clockNote": "Pass 1 measures synchronized wall time. Pass 2 records host submit and CUDA stream span together. Pass 3 profiles a separate sample. CPU and GPU activity may overlap, and a stream may wait for host work.",
+    "clockLimit": "Only within one GPU trace can kernel span minus kernel union busy define gaps. Copies or other work may occupy those gaps. Do not interpret wall minus stream or wall minus host as Python overhead.",
+    "hostBreakdown": "Inspect exclusive submitting-thread buckets (profiled µs per unit)",
+    "compare": "07 · Compare modes (full prefill)",
+    "compareNote": "Compare native and Triton within a row. To study replay, stay in one backend column and compare static eager with graph.",
+    "gainShort": "Throughput gain",
+    "savedShort": "Saved µs",
+    "amdahl": "08 · Amdahl sandbox",
+    "amdahlNote": "Assume a component occupies a non-overlapping fraction f of baseline time. Speed it up by k and hold the rest fixed. Explore the limit for the whole model.",
+    "hypShare": "Hypothetical baseline share f",
+    "localSpeed": "Hypothetical local speedup k",
+    "check": "09 · Check understanding",
+    "question": "Both graph arms have one host launch. Does Triton still remove 112 GPU kernel executions per prefill?",
+    "wrong": "No, one graph launch means one kernel",
+    "right": "Yes, a graph has many kernel nodes",
+    "why": "Why is static eager a necessary control?",
+    "whyAnswer": "The static path checks RoPE ahead of capture and omits a scalar read, unused auxiliary loss and output container. Replay uses that same computation. Static eager is the better control, but capture/replay and output-buffer reuse still differ.",
+    "oldCase": "Is the December 13 case still valid?",
+    "oldText": "Yes. The earlier GPU UUID starts with d8964693 and this one with 2349605e. The December 13 result (~46% lower isolated latency and <0.5% higher prefill throughput) still stands. The physical cards, baselines and preparation differ, so the change cannot be attributed across runs.",
+    "limits": "Does this imply a 22.5% serving speedup?",
+    "limitsText": "No. This run used batch one, fixed shapes, full logits and no KV cache. It excludes capture, setup, dynamic input copies, scheduling, queueing and decode. All repetitions share one GPU.",
+    "sources": "Sources and reproducibility",
+    "sourceText": "We checked the 20 original files against their archived hashes and summaries when preparing this lesson. The page uses the public record and binned counts. Run audit.py with the original archive for a per-file replay. Links are optional.",
+    "pairLabel": "Pair index"
+  }
+};
+const $ = id => document.getElementById(id);
+const data = JSON.parse($("evidence").textContent);
+const modes = ["eager", "static_eager", "graph"];
+const labels = {eager: "Eager", static_eager: "Static eager", graph: "Graph replay"};
+const arms = ["native", "triton"];
+let language = "zh";
+let prediction, answer;
+
+const tr = (zh, en) => language === "zh" ? zh : en;
+const fmt = (x, n = 2) => x.toLocaleString(tr("zh-CN", "en-US"), {
+  minimumFractionDigits: n, maximumFractionDigits: n
+});
+const percent = x => (x >= 0 ? "+" : "") + fmt(x) + "%";
+const current = () => data.results[$("length").value][$("workload").value][$("mode").value];
+
+function tableRows(id, rows) {
+  $(id).replaceChildren(...rows.map(values => {
+    const row = document.createElement("tr");
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    return row;
+  }));
+}
+
+function svgNode(tag, attrs, content) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  if (content !== undefined) el.textContent = content;
+  return el;
+}
+
+function renderWall(row, prefill, mode) {
+  const p = row.wall;
+  $("modeHelp").textContent = prefill
+    ? tr("B=1，完整 logits", "B=1, full logits")
+    : tr("32 次调用/样本，无 static eager 记录", "32 calls/sample, no static eager run");
+  $("gainLabel").textContent = prefill
+    ? tr("整模吞吐提升", "Prefill throughput gain") : tr("局部速度比", "Isolated speedup");
+  $("gain").textContent = prefill ? percent(p.throughput_gain_pct) : fmt(p.speedup, 3) + "×";
+  $("saving").textContent = fmt(p.p50_saved_us, 3) + " µs";
+  $("removed").textContent = fmt(row.kernels_removed_per_unit, 0);
+  const longest = Math.max(p.native_ms, p.triton_ms);
+  $("wallBars").replaceChildren(...arms.map(arm => {
+    const ms = p[arm + "_ms"];
+    const bar = document.createElement("div");
+    bar.className = "barrow";
+    const name = arm === "native" ? "Native" : "Triton";
+    bar.innerHTML = "<span>" + name + "</span><div class='bartrack'><div class='bar " +
+      arm + "'></div></div><strong>" + fmt(ms * 1000, 3) + " µs</strong>";
+    bar.querySelector(".bar").style.width = (100 * ms / longest) + "%";
+    return bar;
+  }));
+  $("tokens").textContent = prefill
+    ? fmt(p.native_tokens_s, 0) + " → " + fmt(p.triton_tokens_s, 0) + " tokens/s · " +
+      tr("延迟变化 ", "Latency change ") + percent(p.latency_change_pct)
+    : tr("每次 norm 的 wall 时间已归一化，无需再除以 32。",
+         "Wall time is already per norm. Do not divide by 32 again.");
+  const explanation = {
+    eager: prefill
+      ? tr("原始 eager 逐操作提交。RoPE 的标量读取可能触发同步。",
+           "Eager dispatches each operation. Reading a RoPE scalar may synchronize the host.")
+      : tr("单独执行同一个 norm 32 次，逐操作提交。",
+           "Eager dispatches 32 calls to the same isolated norm."),
+    static_eager: tr("Static eager 仍逐操作提交。提前检查 RoPE，省去标量读取、未用辅助损失和输出容器。",
+                     "Static eager still dispatches operations individually. It prechecks RoPE and omits a scalar read, unused auxiliary loss and the output wrapper."),
+    graph: tr("一次 replay 提交捕获的计算，GPU 仍需执行各节点。复用输出缓冲，计时排除捕获和准备。",
+              "One replay submits the captured work. The GPU still executes the nodes. Replay reuses output buffers and excludes capture and setup.")
+  };
+  $("modeExplanation").textContent = explanation[mode];
+}
+
+function renderPairValue() {
+  const row = current();
+  const i = Number($("pair").value);
+  const order = i % 2 === 0 ? "AB" : "BA";
+  $("pairIndex").textContent = i + " / 29";
+  $("pairValue").textContent = order + " · Native " + fmt(row.samples_ms.native[i] * 1000, 3) +
+    " µs − Triton " + fmt(row.samples_ms.triton[i] * 1000, 3) +
+    " µs = " + fmt(row.wall.deltas_us[i], 3) + " µs";
+  $("pairs").querySelectorAll("circle").forEach((dot, j) => {
+    dot.setAttribute("r", j === i ? 5 : 3.6);
+    dot.setAttribute("stroke", j === i ? "currentColor" : "none");
+  });
+}
+
+function renderPairs(row) {
+  const svg = $("pairs");
+  svg.replaceChildren();
+  const values = row.wall.deltas_us;
+  const lo = Math.min(0, ...values), hi = Math.max(0, ...values);
+  const y = v => 15 + 135 * (hi - v) / (hi - lo || 1);
+  svg.setAttribute("aria-label", tr("30 组配对差值，单位微秒", "30 paired differences in µs"));
+  svg.append(svgNode("line", {
+    x1: 43, x2: 493, y1: y(0), y2: y(0), stroke: "currentColor",
+    "stroke-opacity": ".4", "stroke-dasharray": "4 4"
+  }));
+  const label = (x, y, v) => svgNode("text", {x, y, fill: "currentColor", "font-size": 12}, v);
+  for (const v of [lo, hi]) svg.append(label(0, y(v) + 4, fmt(v, 1)));
+  values.forEach((v, i) => {
+    const dot = svgNode("circle", {
+      cx: 47 + i * 15, cy: y(v), fill: i % 2 ? "var(--triton)" : "var(--native)"
+    });
+    dot.append(svgNode("title", {}, i + (i % 2 ? " · BA · " : " · AB · ") + fmt(v, 3) + " µs"));
+    dot.onclick = () => {
+      $("pair").value = i;
+      renderPairValue();
+    };
+    svg.append(dot);
+  });
+  svg.append(label(43, 170, "0"), label(477, 170, "29"));
+  const a = row.order.native_first, b = row.order.triton_first;
+  $("orderStats").textContent = "AB " + a.triton_wins + "/" + a.pairs +
+    " · BA " + b.triton_wins + "/" + b.pairs + " · " +
+    tr("配对差中位数 ", "Median paired saving ") + fmt(row.wall.median_pair_saved_us, 3) + " µs";
+  renderPairValue();
+}
+
+// Common bin width and vertical scale. Zoom crops the chart without re-binning.
+function renderTimeline() {
+  const traces = current().traces;
+  const limit = Number($("zoom").value);
+  const span = Math.max(...arms.map(arm => traces[arm].device.kernel_span_us));
+  const binWidth = span / 100;
+  const peak = Math.max(...arms.flatMap(arm => traces[arm].counts.all));
+  const dx = 720 / limit, dy = 65 / peak;
+  $("zoomLabel").textContent = limit + "%";
+  const svg = svgNode("svg", {
+    viewBox: "0 0 820 227", class: "chart", role: "img",
+    "aria-label": tr("按时间分桶的 kernel 启动次数", "Kernel starts per time bin")
+  });
+  const inspect = i => {
+    const description = arms.map(arm => {
+      const c = traces[arm].counts;
+      return arm + " " + c.all[i] + tr(" 次（融合 ", " starts (fused ") + c.fused[i] + ")";
+    });
+    $("binDetails").textContent = fmt(i * binWidth) + "–" + fmt((i + 1) * binWidth) +
+      " µs · " + description.join(" · ");
+  };
+  for (const [j, arm] of arms.entries()) {
+    const base = 80 + j * 97;
+    const c = traces[arm].counts;
+    const text = {x: 0, fill: "currentColor", "font-size": 14};
+    svg.append(svgNode("text", {...text, y: base - 36}, j ? "Triton" : "Native"));
+    svg.append(svgNode("text", {...text, y: base - 16}, "0–" + peak));
+    svg.append(svgNode("rect", {x: 85, y: base - 65, width: 720, height: 65, fill: "var(--bg)"}));
+    for (let i = 0; i < limit; i++) {
+      const x = 85 + dx * i, width = dx * 0.87;
+      const y = base - dy * c.all[i];
+      svg.append(svgNode("rect", {x, width, y, height: dy * c.all[i], fill: "var(--native)"}));
+      if (c.fused[i]) {
+        svg.append(svgNode("rect", {x, width, y, height: dy * c.fused[i], fill: "var(--triton)"}));
+      }
+      const hit = svgNode("rect", {
+        x, y: base - 65, width: dx, height: 65, fill: "transparent", "data-bin": i
+      });
+      hit.onpointerenter = hit.onclick = () => inspect(i);
+      svg.append(hit);
+    }
+  }
+  for (let i = 0; i <= 4; i++) {
+    svg.append(svgNode("text", {
+      x: 85 + 180 * i, y: 210, fill: "currentColor", "font-size": 13,
+      "text-anchor": i === 4 ? "end" : i === 0 ? "start" : "middle"
+    }, fmt(i * limit * binWidth / 4, 1) + " µs"));
+  }
+  $("timeline").replaceChildren(svg);
+  inspect(0);
+}
+
+function renderTrace(row, prefill) {
+  const {native: n, triton: t} = row.traces;
+  const launches = trace => Object.values(trace.host.launch_api_events).reduce((a, b) => a + b, 0);
+  tableRows("countRows", [
+    [tr("主机 launch API 次数", "Host launch API events"), launches(n), launches(t)],
+    [tr("GPU kernel 执行", "GPU kernel executions"), n.device.kernels, t.device.kernels],
+    ["Triton RMSNorm", n.device.triton_rmsnorm_kernels, t.device.triton_rmsnorm_kernels],
+    [tr("标量读取", "Scalar reads"), n.host.scalar_reads, t.host.scalar_reads]
+  ]);
+  $("unitNote").textContent = prefill
+    ? tr("每份 trace 有 1 次 prefill，替换 16 处，每处少 7 次执行。",
+         "One prefill per trace. Each of the 16 replacements saves 7 kernel executions.")
+    : tr("每份 trace 有 32 次 norm。256 → 32 次执行，折合每次 8 → 1。",
+         "32 norms per trace. The 256 → 32 executions correspond to 8 → 1 per norm.");
+  $("traceInfo").textContent = [n, t].map(x => x.file + " · " + x.sha256).join(" | ");
+  const medians = (label, m) => [label, fmt(m.native_ms * 1000, 3), fmt(m.triton_ms * 1000, 3)];
+  const perUnit = x => fmt(x / row.units, 3);
+  const device = (label, key) => [label, perUnit(n.device[key]), perUnit(t.device[key])];
+  tableRows("clockRows", [
+    medians("Wall p50", row.wall),
+    medians("Host submit p50", row.host_submit),
+    medians("CUDA stream span p50", row.stream_span),
+    device(tr("Trace · 时长总和 / 单位", "Trace · sum / unit"), "kernel_sum_us"),
+    device(tr("Trace · 区间并集 / 单位", "Trace · union busy / unit"), "kernel_busy_us"),
+    device(tr("Trace · 跨度 / 单位", "Trace · span / unit"), "kernel_span_us"),
+    device(tr("Trace · 间隙 / 单位", "Trace · gaps / unit"), "between_kernels_us")
+  ]);
+  const buckets = Object.keys(n.host.exclusive_us).map(key => [
+    key, perUnit(n.host.exclusive_us[key]), perUnit(t.host.exclusive_us[key])
+  ]);
+  buckets.push([tr("合计", "Total"), perUnit(n.host.submission_us), perUnit(t.host.submission_us)]);
+  tableRows("hostBreakdown", buckets);
+  renderTimeline();
+}
+
+function renderComparison(row, prefill, mode) {
+  const full = data.results[$("length").value].prefill;
+  tableRows("compareRows", modes.map(key => {
+    const x = full[key].wall;
+    return [labels[key], fmt(x.native_ms, 4), fmt(x.triton_ms, 4),
+            percent(x.throughput_gain_pct), fmt(x.p50_saved_us, 2)];
+  }));
+  if (prefill) $("compareRows").children[modes.indexOf(mode)].className = "selected";
+  const ratio = key => fmt(full.static_eager.wall[key] / full.graph.wall[key]) + "×";
+  $("controlComparison").textContent =
+    "Static eager / Graph · Native " + ratio("native_ms") + " · Triton " + ratio("triton_ms") +
+    tr("。同后端 wall 比包含缓冲复用等差异，无法单独识别 launch 开销。",
+       ". These same-backend ratios also reflect buffer reuse. They do not isolate launch cost.");
+  $("fitNote").textContent = prefill && row.fitted_share !== undefined
+    ? tr("用同模式孤立 norm 的速度比拟合得到 f = ", "Using the same-mode norm speedup gives f = ") +
+      fmt(row.fitted_share * 100) + "%." +
+      tr(" 此值依赖模型假设，不能当作 RMSNorm 实测占比。",
+         " This estimate depends on the model assumptions. It cannot measure RMSNorm's time share.")
+    : tr("选择整模 eager 或 graph 查看对应拟合。没有 static eager 的孤立测量。",
+         "Select eager or graph prefill to see its fit. Static eager has no isolated measurement.");
+}
+
+function renderAmdahl() {
+  const f = Number($("share").value) / 100, k = Number($("localSpeed").value);
+  $("shareLabel").textContent = fmt(f * 100, 0) + "%";
+  $("speedLabel").textContent = fmt(k, 1) + "×";
+  $("amdahlValue").textContent = tr("假设整模速度比 ", "Hypothetical speedup ") +
+    fmt(1 / (1 - f + f / k), 3) + "×";
+}
+
+function feedback() {
+  if (prediction) {
+    $("predictionFeedback").textContent = prediction === "graph"
+      ? tr("正确。两个长度下 Graph replay 都有最大相对增益。", "Correct. Graph replay leads at both lengths.")
+      : tr("对照三种模式，Graph replay 的相对增益更大。", "Compare the three modes. Graph replay has the largest relative gain.");
+  }
+  if (answer) {
+    $("quizFeedback").textContent = answer === "yes"
+      ? tr("正确！16 × (8 − 1) = 112。", "Correct! 16 × (8 − 1) = 112.")
+      : tr("一次 host launch 可以调度多个 GPU kernel 节点。", "One host launch can dispatch many GPU kernels.");
+  }
+}
+
+function render() {
+  const prefill = $("workload").value === "prefill";
+  $("mode").querySelector("[value=static_eager]").disabled = !prefill;
+  if (!prefill && $("mode").value === "static_eager") $("mode").value = "graph";
+  const row = current();
+  renderWall(row, prefill, $("mode").value);
+  renderPairs(row);
+  renderTrace(row, prefill);
+  renderComparison(row, prefill, $("mode").value);
+  renderAmdahl();
+  feedback();
+}
+
+function setLanguage(lang) {
+  language = lang;
+  document.documentElement.lang = tr("zh-CN", "en");
+  document.querySelectorAll("[data-i]").forEach(e => e.textContent = dict[lang][e.dataset.i]);
+  for (const key of ["zh", "en"]) $(key).setAttribute("aria-pressed", lang === key);
+  render();
+}
+
+for (const lang of ["zh", "en"]) $(lang).onclick = () => setLanguage(lang);
+for (const id of ["length", "workload", "mode"]) $(id).onchange = render;
+for (const id of ["share", "localSpeed"]) $(id).oninput = renderAmdahl;
+$("pair").oninput = renderPairValue;
+$("zoom").oninput = renderTimeline;
+for (const key of ["predict", "answer"]) {
+  const buttons = document.querySelectorAll("[data-" + key + "]");
+  for (const button of buttons) {
+    button.onclick = () => {
+      for (const other of buttons) other.setAttribute("aria-pressed", button === other);
+      if (key === "predict") prediction = button.dataset.predict;
+      else answer = button.dataset.answer;
+      feedback();
+    };
+  }
+}
+$("digests").textContent = "Report SHA-256 " + data.report_sha256 +
+  " · Original archive SHA-256 " + data.archive_sha256;
+setLanguage("zh");
+</script>
+</body>
+</html>
