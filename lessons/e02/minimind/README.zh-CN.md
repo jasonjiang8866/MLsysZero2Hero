@@ -2,6 +2,8 @@
 
 [English](README.md) · [E02 前向练习](../README.zh-CN.md) · [数据与版本](data/SOURCES.md)
 
+**继续学习[案例二 · CUDA Graph 回放](graph_replay/README.zh-CN.md)。** 用 12 月 15 日另一张物理 RTX 4090 的数据，比较 eager、static eager 与 graph。
+
 **问题**  同样是 RTX 4090 上的 RMSNorm，为什么孤立延迟下降约 46%，MiniMind 的 prefill 吞吐却只涨了不到 0.5%？你将用两份实测归档，决定哪些数字可以放进同一个公式。
 
 先修知识为 Python、[RMSNorm 融合](../README.zh-CN.md)和中位数。本节属于 T0，使用 Python 3.12 标准库和仓库中的两份历史记录。完成练习无需安装依赖、下载权重或启动 GPU。
