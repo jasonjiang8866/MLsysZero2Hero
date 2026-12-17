@@ -1,0 +1,53 @@
+name: E02 offline guide
+on:
+  pull_request:
+    paths:
+      - 'lessons/e02/minimind/graph_replay/**'
+      - '.github/workflows/e02-guide.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lessons/e02/minimind/graph_replay/**'
+      - '.github/workflows/e02-guide.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          version: '0.13.5'
+          enable-cache: false
+      - name: Check browser and supply Chinese glyphs if missing
+        run: |
+          google-chrome --version
+          if [ -z "$(fc-list :lang=zh)" ]; then
+            cd "$RUNNER_TEMP"
+            apt-get download fonts-wqy-microhei
+            dpkg-deb -x fonts-wqy-microhei_*.deb cjk
+            mkdir -p "$HOME/.local/share/fonts"
+            cp cjk/usr/share/fonts/truetype/wqy/*.ttc "$HOME/.local/share/fonts/"
+            fc-cache "$HOME/.local/share/fonts"
+            test -n "$(fc-list :lang=zh)"
+          fi
+      - name: Build and test the bilingual guide in offline browser contexts
+        working-directory: lessons/e02/minimind/graph_replay
+        run: |
+          python3 -S build.py
+          CHROMIUM="$(command -v google-chrome)" uv run --no-project --python 3.12 \
+            --with playwright==1.62.0 python test_browser.py --screenshots
+      - name: Keep only the tested HTML and two rendered examples
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: E02-Graph-Guide
+          path: |
+            out/e02-minimind-graph/E02-CUDA-Graph-Lab.html
+            out/e02-minimind-graph/graph-360-zh.png
+            out/e02-minimind-graph/graph-1100-en.png
+          retention-days: 14
+          if-no-files-found: error

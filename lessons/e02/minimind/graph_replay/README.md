@@ -19,9 +19,13 @@ python build.py
 
 Open `out/e02-minimind-graph/E02-CUDA-Graph-Lab.html` relative to the repository root. Select EN, S=128 and prefill. Switch from eager to static eager to graph. Compare the host launch and device execution rows. Tap a point or move the slider to see both original times. Then change S to 512. The same directory contains `pairs.csv` (300 wall pairs), `trace_inventory.csv` (20 summaries) and `results.json`. Override the destination with `python build.py --out PATH`.
 
+Use **Inspect bin** to move both cursors together. Select a window of 20% and move to bin 20. Restore 100% and check that the time interval and counts in bin 20 stay the same. Cropping preserves the original bins. A bar counts kernels that **start** in the interval. An empty bin alone cannot establish GPU idleness.
+
 The default audit checks the public report, archived summary invariants and aggregate kernel-start counts. The authors also verified the 20 raw traces locally. To repeat that check with an existing copy, run `python audit.py --archive /path/to/minimind.tar.gz`. See [sources and verification levels](data/SOURCES.md). Raw traces are excluded from the repository.
 
-Optional checks after a default build use `node test_controls.cjs ../../../../out/e02-minimind-graph/E02-CUDA-Graph-Lab.html` for the control logic or `python test_browser.py` with Playwright and Chromium for layout. Set `CHROMIUM` to use a system executable.
+After a default build, run `node test_controls.cjs ../../../../out/e02-minimind-graph/E02-CUDA-Graph-Lab.html` for control logic. With Playwright and Chromium installed, run `python test_browser.py --screenshots` to check offline rendering and save two example views. Set `CHROMIUM` to use a system executable.
+
+The [E02 offline guide workflow](../../../../.github/workflows/e02-guide.yml) runs this browser check on changes to the guide. Each of the 320, 360, 768 and 1100 px viewports exercises both languages, both sequence lengths and all five valid workload/mode choices. Touch emulation checks tap targets. Successful runs keep the standalone HTML and two screenshots in the `E02-Graph-Guide` artifact for 14 days. The guide itself still builds with the standard library alone.
 
 ## Hold one thing fixed at a time
 

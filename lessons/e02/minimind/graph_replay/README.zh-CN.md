@@ -19,9 +19,13 @@ python build.py
 
 打开仓库根目录下的 `out/e02-minimind-graph/E02-CUDA-Graph-Lab.html`。选择 S=128 和整模 prefill，依次切换 eager、static eager 与 graph，比较主机提交次数和设备执行次数。点选散点或拖动滑块，查看同一对的两个原始值。再切到 S=512。输出目录还包括 `pairs.csv`（300 组 wall 配对）、`trace_inventory.csv`（20 份摘要）与 `results.json`。可用 `python build.py --out PATH` 指定输出位置。
 
+在图表下方拖动「查看分桶」，两条标线会一起移动。把起始窗口缩到 20%，选中第 20 桶，再恢复到 100%。核对第 20 桶的时间范围和计数是否保持不变。缩放只裁剪窗口，保留原分桶。柱高表示该区间内**开始执行**的 kernel 数，空桶不能证明 GPU 空闲。
+
 默认审计检查公开报告、摘要内部关系和 kernel 启动分桶计数。制作课程时已在本地复核 20 份原始 trace。持有原始归档时可运行 `python audit.py --archive /path/to/minimind.tar.gz` 逐文件复算。仓库不附原始 trace，详见[数据出处与验证范围](data/SOURCES.md)。
 
-默认构建后可用 `node test_controls.cjs ../../../../out/e02-minimind-graph/E02-CUDA-Graph-Lab.html` 检查交互逻辑。安装 Playwright 与 Chromium 后可运行 `python test_browser.py` 检查浏览器布局，环境变量 `CHROMIUM` 可指定系统浏览器路径。
+默认构建后可用 `node test_controls.cjs ../../../../out/e02-minimind-graph/E02-CUDA-Graph-Lab.html` 检查交互逻辑。安装 Playwright 与 Chromium 后，运行 `python test_browser.py --screenshots` 验证离线渲染并保存两张示例截图。环境变量 `CHROMIUM` 可指定系统浏览器路径。
+
+课程更新会触发[离线页面验收](../../../../.github/workflows/e02-guide.yml)。320、360、768 和 1100 像素四种宽度都覆盖中英文、两种序列长度和五种有效负载与模式组合，并在触屏模拟下验证点选。成功运行后，`E02-Graph-Guide` 附件保留 14 天，内含单文件 HTML 和两张截图。自行构建课程仍只需要 Python 标准库。
 
 ## 固定一个维度再比较
 

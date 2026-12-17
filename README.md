@@ -10,6 +10,8 @@ For learners who can already code and train a model. “Zero” means no prior s
 
 **E02 advanced · CPU lab.** [Why did a 46% reduction in RMSNorm latency yield less than 0.5% higher MiniMind prefill throughput?](lessons/e02/minimind/README.md) Test the assumptions behind Amdahl’s law and inspect execution order with real pairs.
 
+**E02 · [RMSNorm fusion under CUDA Graph replay](lessons/e02/minimind/graph_replay/README.md).** Both backends submit one graph. Why does one execute 112 fewer kernels? Compare eager, static eager and replay on a separate RTX 4090 in the bilingual offline guide.
+
 ## Start with a question
 
 **Why would 2,048 GPUs spend time waiting?**

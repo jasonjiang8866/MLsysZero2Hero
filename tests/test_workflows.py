@@ -45,7 +45,13 @@ def test_ci_has_no_cloud_secrets_and_pins_actions():
     value = workflow("ci.yml")
     assert "pull_request_target" not in value["on"]
     assert "secrets." not in (ROOT / ".github/workflows/ci.yml").read_text()
-    for name in ("ci.yml", "runpod-preflight.yml", "build-worker.yml", "publish-worker.yml"):
+    for name in (
+        "ci.yml",
+        "runpod-preflight.yml",
+        "build-worker.yml",
+        "publish-worker.yml",
+        "e02-guide.yml",
+    ):
         for job in workflow(name)["jobs"].values():
             for step in job["steps"]:
                 if "uses" in step:
@@ -77,3 +83,23 @@ def test_e01_manual_launch_and_owner_recovery():
     recover = workflow("e01-recover.yml")
     assert recover["on"]["workflow_run"]["workflows"] == [launch["name"]]
     assert ".github/workflows/e01.yml" in recover["jobs"]["recover"]["if"]
+
+
+def test_offline_guide_workflow():
+    filename = "e02-guide.yml"
+    guide = workflow(filename)
+    assert set(guide["on"]) == {"push", "pull_request"}
+    assert guide["on"]["push"]["branches"] == ["main"]
+    assert guide["permissions"] == {"contents": "read"}
+    assert "secrets." not in (ROOT / ".github/workflows" / filename).read_text()
+    job = guide["jobs"]["browser"]
+    assert "permissions" not in job
+    steps = job["steps"]
+    assert steps[0]["with"]["persist-credentials"] == "false"
+    assert any("test_browser.py" in step.get("run", "") for step in steps)
+    upload = steps[-1]["with"]
+    assert set(upload["path"].splitlines()) == {
+        "out/e02-minimind-graph/E02-CUDA-Graph-Lab.html",
+        "out/e02-minimind-graph/graph-360-zh.png",
+        "out/e02-minimind-graph/graph-1100-en.png",
+    }
