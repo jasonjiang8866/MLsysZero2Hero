@@ -89,7 +89,9 @@ def check_interactions(page, touch):
     # Expanding the window must not change the selected interval or its counts.
     selection = page.locator("#binDetails").inner_text()
     page.locator("#zoom").fill("100")
-    assert page.locator("#binIndex").inner_text() == "6 / 100"
+    page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    bin_index = page.locator("#binIndex").inner_text()
+    assert bin_index == "6 / 100", bin_index
     assert page.locator("#binDetails").inner_text() == selection
     page.locator("[data-predict=graph]").click()
     assert "Correct" in page.locator("#predictionFeedback").inner_text()

@@ -85,6 +85,11 @@ for (const lang of ["zh", "en"]) {
         }
         const bins = ids.timeline.children[0].children.filter(x => "data-bin" in x);
         assert.equal(bins.length, 200);
+        bins[7].onpointermove({pointerType: "mouse", movementX: 1, movementY: 0});
+        assert.equal(ids.bin.value, "8");
+        bins[92].onpointermove({pointerType: "mouse", movementX: 0, movementY: 0});
+        bins[93].onpointermove({pointerType: "touch", movementX: 0, movementY: 1});
+        assert.equal(ids.bin.value, "8");
         bins[22].onclick();
         assert.equal(ids.bin.value, "23");
         assert.equal(ids.binIndex.textContent, "23 / 100");

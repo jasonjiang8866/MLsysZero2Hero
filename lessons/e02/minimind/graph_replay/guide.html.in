@@ -627,7 +627,11 @@ function renderTimeline() {
       const hit = svgNode("rect", {
         x, y: base - 65, width: dx, height: 65, fill: "transparent", "data-bin": i
       });
-      hit.onpointerenter = hit.onclick = () => inspect(i);
+      // Redrawing beneath a stationary pointer can fire pointerenter after zoom.
+      hit.onclick = () => inspect(i);
+      hit.onpointermove = event => {
+        if (event.pointerType === "mouse" && (event.movementX || event.movementY)) inspect(i);
+      };
       svg.append(hit);
     }
     const cursor = svgNode("line", {class: "cursor", y1: base - 68, y2: base + 3});
