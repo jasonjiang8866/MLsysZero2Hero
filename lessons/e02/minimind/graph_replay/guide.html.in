@@ -57,24 +57,44 @@ a{ color: var(--accent)}
 #pairs circle{ cursor: pointer}
 #pairValue{ display: block; font-size: 13px; font-variant-numeric: tabular-nums}
 #orderStats,#binDetails{ font-size: 13px; color: var(--muted); margin-top: 6px}
-#timeline{ overflow-x: auto}
-#timeline svg{ min-width: 530px}
+#binDetails{ min-height: 2em; font-variant-numeric: tabular-nums}
+.bin-controls{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0}
+.bin-controls label{ min-width: 0}
+.bin-controls input{ display: block; margin: 8px 0; height: 24px}
+#timeline .cursor{ stroke: var(--ink); stroke-width: 1.5; pointer-events: none}
 .barrow strong{ text-align: right}
 #predictionFeedback:empty,#quizFeedback:empty{ display: none}
 #predictionFeedback,#quizFeedback{ padding-top: 8px}
 #timeline rect[data-bin]{ cursor: crosshair}
 header button[aria-pressed=true]{ background: #fff; color: #172d4d; border-color: #fff}
 .source{ font-size: 12px; overflow-wrap: anywhere}
+@media(max-width: 800px){
+.grid{ grid-template-columns: minmax(0,1fr)}
+}
 @media(max-width: 650px){
 main{ padding: 12px}
+.bin-controls{ grid-template-columns: minmax(0,1fr); gap: 4px}
+.controls select,button{ min-height: 44px; max-width: 100%}
+input[type=range]{ height: 32px; margin-inline: 0}
+th,td{ font-size: 12px; padding: 8px 4px}
+th,td:first-child{ white-space: normal; overflow-wrap: anywhere}
+/* Keep each mode and all four comparison values together on narrow screens. */
+.comparison thead{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+.comparison,.comparison tbody{ display: block}
+.comparison tr{ display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 10px;
+  padding: 8px; border: 1px solid var(--line); border-radius: 10px}
+.comparison td{ text-align: left; border: 0; font-size: 14px}
+.comparison td:first-child{ grid-column: 1 / -1; font-weight: 700; border-bottom: 1px solid var(--line)}
+.comparison td[data-label]::before{ display: block; content: attr(data-label);
+  color: var(--muted); font-size: 12px; white-space: normal}
 header{ padding: 20px}
-.grid{ grid-template-columns: minmax(0,1fr)}
 .kpis{ grid-template-columns: 1fr 1fr}
 .kpis .kpi:first-child{ grid-column: span 2}
 .panel{ padding: 14px}
 .barrow{ grid-template-columns: 52px minmax(16px,1fr) 98px; font-size: 12px}
 .controls{ gap: 8px}
-.controls label{ flex: 1; min-width: 125px}
+.controls label{ flex: 1 1 170px; min-width: 0; grid-template-columns: minmax(0,1fr)}
+.controls select{ min-width: 0; width: 100%}
 .headrow{ align-items: flex-start}
 }
 @media(prefers-color-scheme: dark){
@@ -208,11 +228,18 @@ button[aria-pressed=true]{ color: #14213a}
         <span data-i="fusedKernel"></span>
       </span>
     </div>
-    <label class="muted">
-      <span data-i="zoom"></span>
-      <strong id="zoomLabel">100%</strong>
-      <input id="zoom" type="range" min="10" max="100" step="10" value="100">
-    </label>
+    <div class="bin-controls">
+      <label>
+        <span data-i="chooseBin"></span>
+        <strong id="binIndex"></strong>
+        <input id="bin" type="range" min="1" max="100" step="1" value="1">
+      </label>
+      <label>
+        <span data-i="zoom"></span>
+        <strong id="zoomLabel">100%</strong>
+        <input id="zoom" type="range" min="10" max="100" step="10" value="100">
+      </label>
+    </div>
     <details>
       <summary data-i="traceInfo"></summary>
       <div id="traceInfo" class="source"></div>
@@ -254,7 +281,7 @@ button[aria-pressed=true]{ color: #14213a}
     <h2 data-i="compare"></h2>
     <p data-i="compareNote"></p>
     <div class="tablewrap">
-      <table>
+      <table class="comparison">
         <thead>
           <tr>
             <th data-i="mode"></th>
@@ -322,7 +349,7 @@ const dict = {
   "zh": {
     "ab": "Native 先测", "ba": "Triton 先测",
     "title": "从算子融合到 CUDA Graph",
-    "intro": "同一张 RTX 4090，每个条件各 30 组配对。为什么换掉 16 处 RMSNorm 后，Graph 吞吐增益能达到 22.5%，节省的微秒数却更少？",
+    "intro": "同一张 RTX 4090，每个条件各 30 组配对。换掉 16 处 RMSNorm 后，吞吐增幅最大的模式也会节省最多微秒吗？",
     "verified": "20 份 trace 摘要",
     "predict": "01 · 先预测",
     "prediction": "在哪一种模式下，将 Native RMSNorm 换成 Triton 的整模型相对吞吐增益最大？选一个，再查看证据。",
@@ -342,6 +369,7 @@ const dict = {
     "timelineNote": "每臂从自身首个 kernel 归零，取两臂较长的跨度等分为 100 桶。柱高表示该桶开始的 kernel 数。空桶也可能有运行中的 kernel。两臂各采一份 trace。",
     "gpuKernel": "其他 kernel 启动数",
     "fusedKernel": "Triton RMSNorm 启动数",
+    "chooseBin": "查看分桶",
     "zoom": "显示起始窗口",
     "traceInfo": "查看原始 trace 文件与 SHA-256",
     "clocks": "06 · 三种计时，不能直接相减",
@@ -349,7 +377,7 @@ const dict = {
     "clockLimit": "同一份 GPU trace 的 kernel 跨度减去区间并集可得到间隙。拷贝等活动可能占据这些间隙。无法从 wall 减去 stream 或 host 推导 Python 耗时。",
     "hostBreakdown": "查看 profiler 提交线程互斥分类（µs / 单位）",
     "compare": "07 · 三种模式对照（整模）",
-    "compareNote": "同一行比较 Native 和 Triton。要考察 replay，请在同一列比较 Static eager 与 Graph。",
+    "compareNote": "固定模式比较 Native 与 Triton。考察 replay 时，固定后端比较 Static eager 与 Graph。",
     "gainShort": "吞吐提升",
     "savedShort": "节省 µs",
     "amdahl": "08 · Amdahl 沙盒",
@@ -373,7 +401,7 @@ const dict = {
   "en": {
     "ab": "Native first", "ba": "Triton first",
     "title": "From kernel fusion to CUDA Graphs",
-    "intro": "One RTX 4090 and 30 pairs per condition. Why does replacing 16 RMSNorms lift graph throughput by 22.5% while saving fewer microseconds than eager?",
+    "intro": "One RTX 4090 and 30 pairs per condition. After replacing 16 RMSNorms, does the mode with the biggest throughput gain also save the most microseconds?",
     "verified": "20 trace summaries",
     "predict": "01 · Make a prediction",
     "prediction": "Which mode shows the largest relative prefill throughput gain from replacing native RMSNorm with Triton? Choose before exploring the evidence.",
@@ -393,6 +421,7 @@ const dict = {
     "timelineNote": "Align each arm to its own first kernel. Divide the longer span into 100 equal bins. Bar height counts kernel starts in each bin. A kernel may run through an empty bin. One trace per arm.",
     "gpuKernel": "Other kernel starts",
     "fusedKernel": "Triton RMSNorm starts",
+    "chooseBin": "Inspect bin",
     "zoom": "Visible initial window",
     "traceInfo": "Inspect raw trace filenames and SHA-256",
     "clocks": "06 · Which timings overlap?",
@@ -400,7 +429,7 @@ const dict = {
     "clockLimit": "Only within one GPU trace can kernel span minus kernel union busy define gaps. Copies or other work may occupy those gaps. Do not interpret wall minus stream or wall minus host as Python overhead.",
     "hostBreakdown": "Inspect exclusive submitting-thread buckets (profiled µs per unit)",
     "compare": "07 · Compare modes (full prefill)",
-    "compareNote": "Compare native and Triton within a row. To study replay, stay in one backend column and compare static eager with graph.",
+    "compareNote": "Compare native and Triton within each mode. To study replay, compare static eager with graph for the same backend.",
     "gainShort": "Throughput gain",
     "savedShort": "Saved µs",
     "amdahl": "08 · Amdahl sandbox",
@@ -437,11 +466,12 @@ const fmt = (x, n = 2) => x.toLocaleString(tr("zh-CN", "en-US"), {
 const percent = x => (x >= 0 ? "+" : "") + fmt(x) + "%";
 const current = () => data.results[$("length").value][$("workload").value][$("mode").value];
 
-function tableRows(id, rows) {
+function tableRows(id, rows, mobileLabels = []) {
   $(id).replaceChildren(...rows.map(values => {
     const row = document.createElement("tr");
-    for (const value of values) {
+    for (const [i, value] of values.entries()) {
       const cell = document.createElement("td");
+      if (mobileLabels[i]) cell.setAttribute("data-label", mobileLabels[i]);
       cell.textContent = value;
       row.append(cell);
     }
@@ -549,29 +579,46 @@ function renderTimeline() {
   const span = Math.max(...arms.map(arm => traces[arm].device.kernel_span_us));
   const binWidth = span / 100;
   const peak = Math.max(...arms.flatMap(arm => traces[arm].counts.all));
-  const dx = 720 / limit, dy = 65 / peak;
+  const width = $("timeline").clientWidth || 820;
+  const narrow = width < 520;
+  const left = narrow ? 48 : 75;
+  const plotWidth = width - left - 4;
+  const dx = plotWidth / limit, dy = 65 / peak;
+  const cursors = [];
+  const slider = $("bin");
+  slider.max = String(limit);
   $("zoomLabel").textContent = limit + "%";
   const svg = svgNode("svg", {
-    viewBox: "0 0 820 227", class: "chart", role: "img",
+    viewBox: "0 0 " + width + " 220", class: "chart", role: "img",
     "aria-label": tr("按时间分桶的 kernel 启动次数", "Kernel starts per time bin")
   });
   const inspect = i => {
+    slider.value = String(i + 1);
+    $("binIndex").textContent = (i + 1) + " / " + limit;
+    const x = left + (i + 0.5) * dx;
+    for (const cursor of cursors) {
+      cursor.setAttribute("x1", x);
+      cursor.setAttribute("x2", x);
+    }
     const description = arms.map(arm => {
       const c = traces[arm].counts;
-      return arm + " " + c.all[i] + tr(" 次（融合 ", " starts (fused ") + c.fused[i] + ")";
+      const name = arm === "native" ? "Native" : "Triton";
+      return name + " " + c.all[i] + tr(" 次（融合 ", " starts (fused ") +
+        c.fused[i] + tr("）", ")");
     });
     $("binDetails").textContent = fmt(i * binWidth) + "–" + fmt((i + 1) * binWidth) +
       " µs · " + description.join(" · ");
+    slider.setAttribute("aria-valuetext", $("binIndex").textContent + " · " + $("binDetails").textContent);
   };
   for (const [j, arm] of arms.entries()) {
     const base = 80 + j * 97;
     const c = traces[arm].counts;
-    const text = {x: 0, fill: "currentColor", "font-size": 14};
+    const text = {x: 0, fill: "currentColor", "font-size": narrow ? 12 : 14};
     svg.append(svgNode("text", {...text, y: base - 36}, j ? "Triton" : "Native"));
     svg.append(svgNode("text", {...text, y: base - 16}, "0–" + peak));
-    svg.append(svgNode("rect", {x: 85, y: base - 65, width: 720, height: 65, fill: "var(--bg)"}));
+    svg.append(svgNode("rect", {x: left, y: base - 65, width: plotWidth, height: 65, fill: "var(--bg)"}));
     for (let i = 0; i < limit; i++) {
-      const x = 85 + dx * i, width = dx * 0.87;
+      const x = left + dx * i, width = dx * 0.87;
       const y = base - dy * c.all[i];
       svg.append(svgNode("rect", {x, width, y, height: dy * c.all[i], fill: "var(--native)"}));
       if (c.fused[i]) {
@@ -580,18 +627,27 @@ function renderTimeline() {
       const hit = svgNode("rect", {
         x, y: base - 65, width: dx, height: 65, fill: "transparent", "data-bin": i
       });
-      hit.onpointerenter = hit.onclick = () => inspect(i);
+      // Redrawing beneath a stationary pointer can fire pointerenter after zoom.
+      hit.onclick = () => inspect(i);
+      hit.onpointermove = event => {
+        if (event.pointerType === "mouse" && (event.movementX || event.movementY)) inspect(i);
+      };
       svg.append(hit);
     }
+    const cursor = svgNode("line", {class: "cursor", y1: base - 68, y2: base + 3});
+    cursors.push(cursor);
+    svg.append(cursor);
   }
-  for (let i = 0; i <= 4; i++) {
+  const ticks = narrow ? 2 : 4;
+  for (let i = 0; i <= ticks; i++) {
     svg.append(svgNode("text", {
-      x: 85 + 180 * i, y: 210, fill: "currentColor", "font-size": 13,
-      "text-anchor": i === 4 ? "end" : i === 0 ? "start" : "middle"
-    }, fmt(i * limit * binWidth / 4, 1) + " µs"));
+      x: left + plotWidth * i / ticks, y: 206, fill: "currentColor", "font-size": narrow ? 11 : 13,
+      "text-anchor": i === ticks ? "end" : i === 0 ? "start" : "middle"
+    }, fmt(i * limit * binWidth / ticks, 1) + " µs"));
   }
   $("timeline").replaceChildren(svg);
-  inspect(0);
+  slider.oninput = () => inspect(Number(slider.value) - 1);
+  inspect(Math.min(Number(slider.value), limit) - 1);
 }
 
 function renderTrace(row, prefill) {
@@ -635,7 +691,7 @@ function renderComparison(row, prefill, mode) {
     const x = full[key].wall;
     return [labels[key], fmt(x.native_ms, 4), fmt(x.triton_ms, 4),
             percent(x.throughput_gain_pct), fmt(x.p50_saved_us, 2)];
-  }));
+  }), ["", "Native ms", "Triton ms", dict[language].gainShort, dict[language].savedShort]);
   if (prefill) $("compareRows").children[modes.indexOf(mode)].className = "selected";
   const ratio = key => fmt(full.static_eager.wall[key] / full.graph.wall[key]) + "×";
   $("controlComparison").textContent =
@@ -698,6 +754,7 @@ for (const id of ["length", "workload", "mode"]) $(id).onchange = render;
 for (const id of ["share", "localSpeed"]) $(id).oninput = renderAmdahl;
 $("pair").oninput = renderPairValue;
 $("zoom").oninput = renderTimeline;
+globalThis.addEventListener?.("resize", renderTimeline);
 for (const key of ["predict", "answer"]) {
   const buttons = document.querySelectorAll("[data-" + key + "]");
   for (const button of buttons) {

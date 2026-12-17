@@ -85,8 +85,28 @@ for (const lang of ["zh", "en"]) {
         }
         const bins = ids.timeline.children[0].children.filter(x => "data-bin" in x);
         assert.equal(bins.length, 200);
+        bins[7].onpointermove({pointerType: "mouse", movementX: 1, movementY: 0});
+        assert.equal(ids.bin.value, "8");
+        bins[92].onpointermove({pointerType: "mouse", movementX: 0, movementY: 0});
+        bins[93].onpointermove({pointerType: "touch", movementX: 0, movementY: 1});
+        assert.equal(ids.bin.value, "8");
         bins[22].onclick();
-        assert.match(ids.binDetails.textContent, /native.*triton/);
+        assert.equal(ids.bin.value, "23");
+        assert.equal(ids.binIndex.textContent, "23 / 100");
+        // The same cursor selects the same relative interval in both traces.
+        const selection = ids.binDetails.textContent;
+        bins[122].onclick();
+        assert.equal(ids.binDetails.textContent, selection);
+        for (const index of [0, 22, 99]) {
+          ids.bin.value = String(index + 1);
+          ids.bin.oninput();
+          const {native, triton} = row.traces;
+          assert.ok(ids.binDetails.textContent.includes("Native " + native.counts.all[index] + " "));
+          assert.ok(ids.binDetails.textContent.includes("Triton " + triton.counts.all[index] + " "));
+          assert.ok(ids.bin["aria-valuetext"].includes(ids.binDetails.textContent));
+        }
+        assert.equal(ids.compareRows.children[0].children[3]["data-label"],
+          lang === "zh" ? "吞吐提升" : "Throughput gain");
         states++;
       }
       if (full) {
@@ -100,9 +120,14 @@ groups["[data-predict]"].find(b => b.dataset.predict === "graph").onclick();
 groups["[data-answer]"].find(b => b.dataset.answer === "yes").onclick();
 assert.match(ids.predictionFeedback.textContent, /Correct/);
 assert.match(ids.quizFeedback.textContent, /112/);
+ids.timeline.clientWidth = 266;
 ids.zoom.value = "20";
 ids.zoom.oninput();
 assert.equal(ids.timeline.children[0].children.filter(x => "data-bin" in x).length, 40);
+assert.equal(ids.bin.max, "20");
+assert.equal(ids.bin.value, "20");
+assert.equal(ids.binIndex.textContent, "20 / 20");
+assert.equal(ids.timeline.children[0].viewBox, "0 0 266 220");
 ids.share.value = "100";
 ids.localSpeed.value = "2";
 ids.share.oninput();

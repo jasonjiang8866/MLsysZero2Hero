@@ -10,6 +10,8 @@
 
 **E02 进阶 · CPU 练习。** [RMSNorm 延迟降了 46%，为什么 MiniMind 的 prefill 吞吐只涨了不到 0.5%？](lessons/e02/minimind/README.zh-CN.md) 用真实配对数据检验 Amdahl 定律的假设和执行顺序偏差。
 
+**E02 · [CUDA Graph 回放下的 RMSNorm 融合](lessons/e02/minimind/graph_replay/README.zh-CN.md)。** 两个后端都只提交一次 Graph，为什么其中一个少执行了 112 次 kernel？在双语离线页面里，用另一张 RTX 4090 的配对数据比较 eager、static eager 和回放。
+
 ## 从一个问题开始
 
 **2,048 张 GPU，为什么还需要等待？**
