@@ -18,7 +18,7 @@ GAINS = {"128": ["+6.59%", "+6.62%", "+22.50%"], "512": ["+6.61%", "+6.50%", "+1
 def check_layout(page):
     # An overflow:auto wrapper can conceal clipping from a page-level check.
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    overflow = page.locator(".tablewrap, #timeline, .kpi, .controls").evaluate_all(
+    overflow = page.locator(".tablewrap, #timeline, .kpi, .controls, .controls label").evaluate_all(
         """els => els.filter(el => el.scrollWidth > el.clientWidth + 1)
           .map(el => [el.id || el.className, el.clientWidth, el.scrollWidth, el.innerText])"""
     )
@@ -86,7 +86,11 @@ def check_interactions(page, touch):
     assert len(cursors) == 2 and cursors[0] == cursors[1]
     slider.press("ArrowRight")
     assert slider.input_value() == "6"
+    # Expanding the window must not change the selected interval or its counts.
+    selection = page.locator("#binDetails").inner_text()
     page.locator("#zoom").fill("100")
+    assert page.locator("#binIndex").inner_text() == "6 / 100"
+    assert page.locator("#binDetails").inner_text() == selection
     page.locator("[data-predict=graph]").click()
     assert "Correct" in page.locator("#predictionFeedback").inner_text()
     page.locator("[data-answer=yes]").click()

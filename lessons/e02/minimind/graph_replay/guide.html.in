@@ -93,7 +93,8 @@ header{ padding: 20px}
 .panel{ padding: 14px}
 .barrow{ grid-template-columns: 52px minmax(16px,1fr) 98px; font-size: 12px}
 .controls{ gap: 8px}
-.controls label{ flex: 1; min-width: 125px}
+.controls label{ flex: 1 1 170px; min-width: 0; grid-template-columns: minmax(0,1fr)}
+.controls select{ min-width: 0; width: 100%}
 .headrow{ align-items: flex-start}
 }
 @media(prefers-color-scheme: dark){
