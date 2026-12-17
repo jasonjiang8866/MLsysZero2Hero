@@ -29,6 +29,9 @@ def check_layout(page):
 def check_modes(page, length):
     page.select_option("#length", length)
     page.select_option("#workload", "prefill")
+    # Check the option itself. The parent select stays enabled in both workloads.
+    static_option = page.locator("#mode option[value=static_eager]")
+    assert static_option.evaluate("option => option.matches(':enabled')")
     modes = ("eager", "static_eager", "graph")
     for mode, gain in zip(modes, GAINS[length], strict=True):
         page.select_option("#mode", mode)
@@ -45,7 +48,8 @@ def check_modes(page, length):
     page.select_option("#mode", "static_eager")
     page.select_option("#workload", "rmsnorm")
     assert page.locator("#mode").input_value() == "graph"
-    assert page.locator("#mode option[value=static_eager]").is_disabled()
+    assert static_option.evaluate("option => option.matches(':disabled')")
+    assert page.locator("#mode").is_enabled()
     assert page.locator("#compareRows tr.selected").count() == 0
     for mode in ("eager", "graph"):
         page.select_option("#mode", mode)
@@ -116,6 +120,7 @@ def check_profile(browser, html, profile, screenshots):
         page.locator("#" + lang).click()
         assert page.locator("html").get_attribute("lang") == ("zh-CN" if lang == "zh" else "en")
         for length in GAINS:
+            print(f"Checking width={width}, lang={lang}, S={length}", flush=True)
             check_modes(page, length)
         if screenshots and (width, lang) in ((1100, "en"), (360, "zh")):
             page.select_option("#workload", "prefill")
