@@ -13,6 +13,8 @@ from runpod_ci_broker.models import Task
 from runpod_ci_broker.planner import reasons
 from runpod_ci_broker.provider import ProviderError, ReadOnlyRunPod
 
+from .account import account_checks
+
 BROKER_SHA = "5822d7f79051f8b4945a6c394743fcd1772d8405"
 GPU_IDS = [
     "NVIDIA GeForce RTX 4090",
@@ -41,7 +43,9 @@ def discovery_task() -> Task:
     )
 
 
-def observe(output: Path, api: ReadOnlyRunPod | None = None) -> dict:
+def observe(
+    output: Path, api: ReadOnlyRunPod | None = None, *, check_account: bool = False
+) -> dict:
     output.mkdir(parents=True, exist_ok=False)
     report = {
         "schema_version": 1,
@@ -102,6 +106,11 @@ def observe(output: Path, api: ReadOnlyRunPod | None = None) -> dict:
         report["query_status"] = exc.code if exc.code in allowed else "provider_query_failed"
     except (ValueError, OSError, KeyError, TypeError):
         report["query_status"] = "preflight_failed_closed"
+    if check_account:
+        report["notice"] = "Catalog and account reads only. The course ledger remains unchecked."
+        report["account_checks"] = account_checks()
+        if any(status != "verified" for status in report["account_checks"].values()):
+            report["launch_blockers"].append("account_reads_unverified")
     (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     # Fixed text summary: untrusted provider strings are not injected into Markdown.
     (output / "summary.md").write_text(

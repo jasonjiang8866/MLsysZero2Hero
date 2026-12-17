@@ -58,14 +58,18 @@ def main() -> int:
             sub.add_argument("--timeout-seconds", type=int, default=30)
     preflight = commands.add_parser("preflight")
     preflight.add_argument("--output", type=Path, required=True)
+    preflight.add_argument(
+        "--check-account", action="store_true", help="Also verify account and billing read access"
+    )
     args = parser.parse_args()
     try:
         if args.command == "preflight":
-            report = observe(args.output)
+            report = observe(args.output, check_account=args.check_account)
             passed = (
                 report["query_status"] == "ok"
                 and report.get("inventory_status") == "complete"
                 and report.get("datacenter_status") == "ok"
+                and "account_reads_unverified" not in report["launch_blockers"]
             )
             print(
                 json.dumps(
