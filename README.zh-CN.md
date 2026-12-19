@@ -10,6 +10,8 @@
 
 **E02 进阶 · CPU 练习。** [RMSNorm 延迟降了 46%，为什么 MiniMind 的 prefill 吞吐只涨了不到 0.5%？](lessons/e02/minimind/README.zh-CN.md) 用真实配对数据检验 Amdahl 定律的假设和执行顺序偏差。
 
+**L13 · 值班练习。** [RTX 5090 跑完了 648 次尝试，Pod 释放了吗？](lessons/l13/runpod/README.zh-CN.md) 复盘一次真实的清理故障，测试 225 组输入并估算延迟释放的费用。只需 Python 标准库。
+
 ## 从一个问题开始
 
 **2,048 张 GPU，为什么还需要等待？**

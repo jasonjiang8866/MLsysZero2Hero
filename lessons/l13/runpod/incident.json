@@ -1,0 +1,72 @@
+{
+  "source_sha256": "a884a082a746daae2b9bdcc600423f7038e7f1036a556613489e5eaff31214b6",
+  "run": 49108313235,
+  "measurements": {
+    "gpu_tests": 25,
+    "studies": 36,
+    "search_attempts": 648,
+    "paired_workers": 216,
+    "verified_epoch": 1797167025.959569,
+    "status": "artifact_verified_cleanup_pending"
+  },
+  "workflow": [
+    {
+      "id": 49108313235,
+      "run_attempt": 1,
+      "conclusion": "failure",
+      "updated_at": "2026-12-13T13:03:52Z"
+    },
+    {
+      "id": 49113001973,
+      "run_attempt": 1,
+      "conclusion": "failure",
+      "updated_at": "2026-12-13T13:04:04Z"
+    },
+    {
+      "id": 49113001973,
+      "run_attempt": 2,
+      "conclusion": "success",
+      "updated_at": "2026-12-13T13:10:02Z"
+    },
+    {
+      "id": 49113360615,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "updated_at": "2026-12-13T13:08:07Z"
+    }
+  ],
+  "cleanup": "unknown",
+  "first_observer": "unknown",
+  "recovery": {
+    "absent_epochs": [
+      1797167262.0722146,
+      1797167272.2675328,
+      1797167282.601583
+    ],
+    "consecutive_absent_checks": 3,
+    "delete_requested": true,
+    "origin_run_id": "49108313235",
+    "recovery_run_id": "49113360615",
+    "recovery_sha": "beefb6c61e7797f4d7ef3fa0ae42a6fce9b95677",
+    "status": "verified_absent"
+  },
+  "independent": {
+    "checked_epoch": 1797167386.5685956,
+    "consecutive_absent_checks": 8,
+    "cost": "unverified_no_local_intent",
+    "creation_confirmed": false,
+    "creation_initially_unknown": true,
+    "observer_run_attempt": "2",
+    "observer_run_id": "49113001973",
+    "origin_run_attempt": "1",
+    "origin_run_id": "49108313235",
+    "receipt_schema_version": 2,
+    "status": "verified_absent"
+  },
+  "accepted": false,
+  "grant_closed": true,
+  "gpu_usd_h": 1.39,
+  "disk_usd_h": 0.005952380952380952,
+  "elapsed_s": 3198.0041933059692,
+  "estimate_usd": 1.240072657761435
+}

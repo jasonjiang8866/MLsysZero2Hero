@@ -10,6 +10,8 @@ For learners who can already code and train a model. “Zero” means no prior s
 
 **E02 advanced · CPU lab.** [Why did a 46% reduction in RMSNorm latency yield less than 0.5% higher MiniMind prefill throughput?](lessons/e02/minimind/README.md) Test the assumptions behind Amdahl’s law and inspect execution order with real pairs.
 
+**L13 · On-call exercise.** [The RTX 5090 finished 648 attempts. Is the Pod gone?](lessons/l13/runpod/README.md) Replay a real cleanup failure, test 225 input pairs and estimate the cost of delayed recovery. Python standard library only.
+
 ## Start with a question
 
 **Why would 2,048 GPUs spend time waiting?**
